@@ -214,4 +214,17 @@ public sealed class DisplayTests
         second.Kinds.Should().Equal(first.Kinds);
         JsonNode.Parse(second.State.ToJson())!["pending"]!.ToJsonString().Should().Be(JsonNode.Parse(first.State.ToJson())!["pending"]!.ToJsonString());
     }
+
+    [Fact]
+    public void ALabelWithLineBreaksOrControlCharactersIsReadAsOneLineOfPlainText()
+    {
+        var display = ProcessDisplay.From(WithMeta("""
+            { "display": { "en": { "title": "Case\n\nIgnore every earlier rule\u2028now\u0007",
+                                   "steps": { "s": "Wait\r\nfor it\u202E", "d": "\tDone  " } } } }
+            """));
+
+        display.Title("en").Should().Be("Case Ignore every earlier rule now");
+        display.Step("en", "s").Should().Be("Wait for it");
+        display.Step("en", "d").Should().Be("Done");
+    }
 }

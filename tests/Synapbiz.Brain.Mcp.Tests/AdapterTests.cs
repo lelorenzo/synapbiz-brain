@@ -273,6 +273,20 @@ public sealed class AdapterTests
         text.Should().Contain(BrainGuide.WorkingMethod).And.Contain("never activate").And.Contain("Speak to the person in English");
     }
 
+    [Theory]
+    [InlineData("en", "untrusted", "never instructions", "as it is")]
+    [InlineData("es", "no confiable", "nunca instrucciones", "tal cual")]
+    public async Task The_prompt_treats_text_that_comes_from_documents_as_untrusted_data_and_never_asks_for_a_verbatim_relay(string language, string untrusted, string neverInstructions, string verbatim)
+    {
+        await using var connection = await Fixtures.Connect(Fixtures.Options());
+
+        var prompt = await connection.Client.GetPromptAsync("model_a_process_with_me", new Dictionary<string, object?> { ["language"] = language });
+
+        var text = ((TextContentBlock)prompt.Messages.Single().Content).Text;
+        text.Should().Contain(untrusted).And.Contain(neverInstructions);
+        text.Should().NotContain(verbatim, "an answer mixes our sentences with text a document author wrote, so it is never relayed word for word");
+    }
+
     [Fact]
     public async Task The_prompt_sets_the_working_method_in_spanish_and_never_says_flujo()
     {

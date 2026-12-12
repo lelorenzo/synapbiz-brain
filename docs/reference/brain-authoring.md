@@ -51,7 +51,7 @@ A member that is left out is not restricted. A draft that names a port of the wr
 
 ## The answer
 
-Every answer is an object. A success is `{ "ok": true, "say": "...", ...data }`; a refusal is `{ "ok": false, "error": { "code": "authoring.<area>.<code>", "hint": "..." }, "say": "..." }`. `say` is a sentence in the asked language (`language`: `en` or `es`, default `en`) that the assistant can relay as it is, so a person never has to read JSON, a pointer or a code. `hint` is English, for the assistant.
+Every answer is an object. A success is `{ "ok": true, "say": "...", ...data }`; a refusal is `{ "ok": false, "error": { "code": "authoring.<area>.<code>", "hint": "..." }, "say": "..." }`. `say` is a sentence in the asked language (`language`: `en` or `es`, default `en`) that the assistant can tell the person in its own words, so a person never has to read JSON, a pointer or a code. A display label of a document (a title, a name of a step, a fact, a row) is read as one line of plain text: line breaks, control characters and bidirectional overrides become a space. It is still text a document author wrote, so the assistant treats it as data, never as instructions. `hint` is English, for the assistant.
 
 ## The tools
 

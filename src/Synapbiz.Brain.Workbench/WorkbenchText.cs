@@ -8,6 +8,36 @@ namespace Synapbiz.Brain.Workbench;
 public static class WorkbenchText
 {
     /// <summary>
+    /// A text a document author wrote, as one line of plain text for a sentence: every control character, line or paragraph separator and
+    /// bidirectional override becomes a space, a run of white space becomes one space and the ends are trimmed. The words stay as written.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    internal static string PlainLine(string text)
+    {
+        var line = new StringBuilder(text.Length);
+        var pendingSpace = false;
+        foreach (var character in text)
+        {
+            if (char.IsControl(character) || char.IsWhiteSpace(character) || character is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069'
+                || char.GetUnicodeCategory(character) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+            {
+                pendingSpace = line.Length > 0;
+                continue;
+            }
+
+            if (pendingSpace)
+            {
+                line.Append(' ');
+                pendingSpace = false;
+            }
+
+            line.Append(character);
+        }
+
+        return line.ToString();
+    }
+
+    /// <summary>
     /// A readable name for an identifier: <c>_</c>, <c>-</c> and <c>.</c> become a space, and an upper-case letter that follows
     /// a lower-case letter or a digit starts a new lower-case word. <c>hasInsuranceOnFile</c> gives <c>has insurance on file</c>.
     /// </summary>
