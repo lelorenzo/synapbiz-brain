@@ -39,6 +39,8 @@ services.AddBrainProcessHostPostgres(
         host.EffectLease = TimeSpan.FromSeconds(120);         // must be longer than PortTimeout
         host.PurgeLockTimeout = TimeSpan.FromSeconds(10);     // how long PurgeInstanceAsync keeps trying to lock a held tree, up to 5 minutes
         host.MaxEventPayloadBytes = 1_048_576;                // longest event payload PublishEventAsync accepts, in UTF-8 bytes, 1..16777216
+        host.MaxInputBytes = 1_048_576;                       // longest start input, activation input and task data, in UTF-8 bytes, 1..16777216
+        host.MaxEventKeyLength = 256;                         // longest event name and correlation, in characters, 1..1024
     });
 ```
 

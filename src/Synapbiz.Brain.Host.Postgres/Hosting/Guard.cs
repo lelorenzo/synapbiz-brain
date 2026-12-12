@@ -70,6 +70,15 @@ internal static class Guard
         }
     }
 
+    /// <summary>A text that is null or at most <paramref name="maxLength"/> characters long.</summary>
+    internal static void MaxLength(string? value, int maxLength, string name)
+    {
+        if (value is not null && value.Length > maxLength)
+        {
+            throw new ArgumentException("The value must not be longer than " + maxLength + " characters.", name);
+        }
+    }
+
     /// <summary>A text that must be the text of a JSON object.</summary>
     internal static void JsonObject(string? value, string name)
     {

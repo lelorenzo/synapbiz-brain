@@ -100,6 +100,8 @@ internal static class CaseProcessesRegistration
 | `ScheduleMisfireGrace` | 5 min | How late a schedule occurrence may be handled and still count as on time |
 | `PurgeLockTimeout` | 10 s | How long `PurgeInstanceAsync` keeps trying to lock a tree that another transaction holds (greater than zero, at most 5 minutes); then the result is `Refused` with `process.purge.busy` |
 | `MaxEventPayloadBytes` | 1 MiB | The longest event payload `PublishEventAsync` accepts, in UTF-8 bytes (1 to 16 MiB); a longer one is refused with an `ArgumentException` before it is parsed, protected or stored |
+| `MaxInputBytes` | 1 MiB | The longest `StartRequest.InputJson`, `ProcessActivation.InputJson` and `dataJson` of `CompleteTaskAsync` the engine accepts, in UTF-8 bytes (1 to 16 MiB); a longer one is refused with an `ArgumentException` before it is parsed, protected or stored |
+| `MaxEventKeyLength` | 256 | The longest `ProcessEvent.Name` and `ProcessEvent.Correlation`, in characters (1 to 1024); a longer one is refused with an `ArgumentException` before anything is stored |
 
 `PostgresProcessStoreOptions.Schema` is the schema that holds the tables (`^[a-z_][a-z0-9_]{0,62}$`, default `brain`). Time comes from the registered `TimeProvider` (the system clock by default); the host never reads another clock.
 

@@ -38,6 +38,7 @@ internal sealed class ProcessEngine : IProcessEngine
         Guard.Id(request.TenantId, nameof(request.TenantId));
         Guard.Id(request.ProcessId, nameof(request.ProcessId));
         Guard.StartKey(request.BusinessKey, nameof(request.BusinessKey));
+        Guard.MaxUtf8Bytes(request.InputJson, options.MaxInputBytes, nameof(request.InputJson));
         Guard.JsonObject(request.InputJson, nameof(request.InputJson));
         var process = runtime.Latest(request.ProcessId) ?? throw new InvalidOperationException(Unavailable);
         var input = ParseInput(request.InputJson);
@@ -75,6 +76,8 @@ internal sealed class ProcessEngine : IProcessEngine
         Guard.Id(processEvent.TenantId, nameof(processEvent.TenantId));
         Guard.Id(processEvent.EventId, nameof(processEvent.EventId));
         ArgumentNullException.ThrowIfNull(processEvent.Name);
+        Guard.MaxLength(processEvent.Name, options.MaxEventKeyLength, nameof(processEvent.Name));
+        Guard.MaxLength(processEvent.Correlation, options.MaxEventKeyLength, nameof(processEvent.Correlation));
         Guard.MaxUtf8Bytes(processEvent.PayloadJson, options.MaxEventPayloadBytes, nameof(processEvent.PayloadJson));
         Guard.JsonObject(processEvent.PayloadJson, nameof(processEvent.PayloadJson));
         var tenant = processEvent.TenantId;
@@ -132,6 +135,7 @@ internal sealed class ProcessEngine : IProcessEngine
             }
         }
 
+        Guard.MaxUtf8Bytes(activation.InputJson, options.MaxInputBytes, nameof(activation.InputJson));
         Guard.JsonObject(activation.InputJson, nameof(activation.InputJson));
         var process = runtime.Latest(activation.ProcessId) ?? throw new InvalidOperationException(Unavailable);
         var input = ParseInput(activation.InputJson);
@@ -285,6 +289,7 @@ internal sealed class ProcessEngine : IProcessEngine
         Guard.Id(tenantId, nameof(tenantId));
         Guard.Id(taskId, nameof(taskId));
         ArgumentNullException.ThrowIfNull(outcome);
+        Guard.MaxUtf8Bytes(dataJson, options.MaxInputBytes, nameof(dataJson));
         Guard.JsonObject(dataJson, nameof(dataJson));
         var instanceId = await store.FindTaskInstanceAsync(tenantId, taskId, cancellationToken).ConfigureAwait(false);
         if (instanceId is null)
