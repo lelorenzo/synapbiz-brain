@@ -21,6 +21,20 @@ internal static class Guard
         }
     }
 
+    /// <summary>
+    /// The business key of a start a caller asks for: an id that does not start with <see cref="TriggerInputs.ReservedPrefix"/> (after
+    /// white space). That prefix belongs to the keys the host makes for a schedule occurrence, whose uniqueness is what keeps one
+    /// occurrence one instance: a caller must not be able to hold one of them before the schedule does.
+    /// </summary>
+    internal static void StartKey(string? value, string name)
+    {
+        Id(value, name);
+        if (value!.AsSpan().TrimStart().StartsWith(TriggerInputs.ReservedPrefix))
+        {
+            throw new ArgumentException("The value must not start with '" + TriggerInputs.ReservedPrefix + "': that prefix is reserved for the keys the host makes.", name);
+        }
+    }
+
     /// <summary>An integer that must lie between two bounds, both included; the name is the one of the offending member (a record member, for a query record).</summary>
     internal static void InRange(int value, int minimum, int maximum, string name)
     {

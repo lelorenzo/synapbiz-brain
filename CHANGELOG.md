@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security (scan #19): `IProcessEngine.StartAsync` refuses a business key that starts with `@` (after white space) with an `ArgumentException`; the prefix is reserved for the keys the host makes for a schedule occurrence (`@schedule/...`), so a caller can no longer hold an occurrence's key before the schedule fires.
+
 - Security (scan #15): a process draft saved while no approved process had its id has no base; when an approved process with that id appears later, the draft is no longer ready (`authoring.ready.base_stale`, fixed by saving with `basedOn`) and `FlowProposalCheck.Against` reports `authoring.proposal.base_stale` for a proposal without a base when the approved text is given.
 
 - Security (scan #14): a display label of a rule or a process (`meta.display`) is read as one line of plain text, so a line break or control character in it cannot start a paragraph of its own in a `say` sentence; the prompt `model_a_process_with_me` no longer asks the assistant to relay `say` as it is and states that text from documents is untrusted data.

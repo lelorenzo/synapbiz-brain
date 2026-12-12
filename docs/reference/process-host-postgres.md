@@ -83,6 +83,8 @@ It creates the schema and the tables if missing, under a transaction-scoped advi
 var engine = provider.GetRequiredService<IProcessEngine>();
 
 // One instance per business key and process. A second call returns the same instance with Created = false.
+// A business key that starts with @ (after white space) is refused with an ArgumentException: the prefix is reserved for the
+// keys the host makes for a schedule occurrence.
 var started = await engine.StartAsync(new StartRequest("t-1", "previsit.outreach", "case-1", "{\"case_ref\":\"c-1\"}"));
 
 // An event is de-duplicated by its id. It reaches every instance that waits for the name (and the correlation),

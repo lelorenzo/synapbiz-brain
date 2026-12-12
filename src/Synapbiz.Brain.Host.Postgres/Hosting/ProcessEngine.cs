@@ -37,7 +37,7 @@ internal sealed class ProcessEngine : IProcessEngine
         ArgumentNullException.ThrowIfNull(request);
         Guard.Id(request.TenantId, nameof(request.TenantId));
         Guard.Id(request.ProcessId, nameof(request.ProcessId));
-        Guard.Id(request.BusinessKey, nameof(request.BusinessKey));
+        Guard.StartKey(request.BusinessKey, nameof(request.BusinessKey));
         Guard.JsonObject(request.InputJson, nameof(request.InputJson));
         var process = runtime.Latest(request.ProcessId) ?? throw new InvalidOperationException(Unavailable);
         var input = ParseInput(request.InputJson);
