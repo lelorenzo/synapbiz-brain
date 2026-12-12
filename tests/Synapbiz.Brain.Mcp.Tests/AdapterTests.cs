@@ -303,6 +303,16 @@ public sealed class AdapterTests
     }
 
     [Fact]
+    public void Settings_of_the_tools_outside_their_range_are_refused_when_the_adapter_is_created()
+    {
+        var options = new BrainMcpOptions { Store = Fixtures.NoteStore(), Authoring = new AuthoringOptions { MaxReplaySteps = 0 } };
+
+        var act = () => BrainMcp.Create(options);
+
+        act.Should().Throw<ArgumentException>().Which.Message.Should().Contain("AuthoringOptions.MaxReplaySteps");
+    }
+
+    [Fact]
     public async Task The_prompt_sets_the_working_method_in_spanish_and_never_says_flujo()
     {
         await using var connection = await Fixtures.Connect(Fixtures.Options());

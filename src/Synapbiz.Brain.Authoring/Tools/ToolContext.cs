@@ -42,6 +42,56 @@ public sealed record AuthoringOptions
     /// plain numbered <c>sim-1</c>, <c>sim-2</c>, which is only fit for tests and for a program that serves one trusted person.
     /// </summary>
     public Func<string>? SessionIds { get; init; }
+
+    /// <summary>
+    /// What is wrong with these settings, one sentence each naming the member, the way the host options are validated when first resolved:
+    /// the clock is not null, <see cref="MaxSimulations"/> is 1 to 1000, <see cref="SimulationLifetime"/> is above zero and at most one day,
+    /// <see cref="MaxDocumentLength"/> is 1 to 16777216, <see cref="MaxReplayScenarios"/> is 1 to 1000, <see cref="MaxReplayEvents"/> is 1 to
+    /// 100000 and <see cref="MaxReplaySteps"/> is 1 to 10000000. Empty when every limit is fine; <see cref="AuthoringTools"/> refuses to be created otherwise.
+    /// </summary>
+    public IReadOnlyList<string> Problems()
+    {
+        var problems = new List<string>();
+        if (Clock is null)
+        {
+            problems.Add("AuthoringOptions.Clock must not be null.");
+        }
+
+        if (MaxSimulations is < 1 or > 1_000)
+        {
+            problems.Add("AuthoringOptions.MaxSimulations must be between 1 and 1000.");
+        }
+
+        if (SimulationLifetime <= TimeSpan.Zero || SimulationLifetime > TimeSpan.FromDays(1))
+        {
+            problems.Add("AuthoringOptions.SimulationLifetime must be greater than zero and at most one day.");
+        }
+
+        if (MaxDocumentLength is < 1 or > MaxDocumentLengthCeiling)
+        {
+            problems.Add("AuthoringOptions.MaxDocumentLength must be between 1 and 16777216.");
+        }
+
+        if (MaxReplayScenarios is < 1 or > 1_000)
+        {
+            problems.Add("AuthoringOptions.MaxReplayScenarios must be between 1 and 1000.");
+        }
+
+        if (MaxReplayEvents is < 1 or > 100_000)
+        {
+            problems.Add("AuthoringOptions.MaxReplayEvents must be between 1 and 100000.");
+        }
+
+        if (MaxReplaySteps is < 1 or > 10_000_000)
+        {
+            problems.Add("AuthoringOptions.MaxReplaySteps must be between 1 and 10000000.");
+        }
+
+        return problems;
+    }
+
+    /// <summary>The largest value <see cref="MaxDocumentLength"/> may have (16 Mi characters).</summary>
+    internal const int MaxDocumentLengthCeiling = 16_777_216;
 }
 
 /// <summary>An approved or draft rule as loaded: its text, the rule and the loader errors.</summary>

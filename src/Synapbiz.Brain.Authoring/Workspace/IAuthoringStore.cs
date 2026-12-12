@@ -96,6 +96,14 @@ public sealed class AuthoringStoreException : Exception
     {
     }
 
+    /// <summary>Creates the exception with a message and a cause.</summary>
+    /// <param name="message">What was refused.</param>
+    /// <param name="innerException">The cause.</param>
+    public AuthoringStoreException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
     /// <summary>Creates the exception for a stored document longer than the store reads.</summary>
     /// <param name="message">What was refused.</param>
     /// <param name="tooLargeLimit">The most characters a document may have.</param>
@@ -107,12 +115,4 @@ public sealed class AuthoringStoreException : Exception
 
     /// <summary>The most characters a stored document may have, when this exception says a document is longer than that; null for any other refusal.</summary>
     public int? TooLargeLimit { get; }
-
-    /// <summary>Creates the exception with a message and a cause.</summary>
-    /// <param name="message">What was refused.</param>
-    /// <param name="innerException">The cause.</param>
-    public AuthoringStoreException(string message, Exception innerException)
-        : base(message, innerException)
-    {
-    }
 }

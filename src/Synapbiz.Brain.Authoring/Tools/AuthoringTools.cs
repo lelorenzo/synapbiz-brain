@@ -24,7 +24,13 @@ public sealed class AuthoringTools
     public AuthoringTools(IAuthoringStore store, AuthoringOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var context = new ToolContext(store, options ?? new AuthoringOptions());
+        options ??= new AuthoringOptions();
+        if (options.Problems() is { Count: > 0 } problems)
+        {
+            throw new ArgumentException(string.Join(" ", problems), nameof(options));
+        }
+
+        var context = new ToolContext(store, options);
         var made = GuideTools.Create(context)
             .Concat(FlowTools.Create(context))
             .Concat(RuleTools.Create(context))

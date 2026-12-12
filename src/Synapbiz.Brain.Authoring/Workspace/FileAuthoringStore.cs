@@ -21,6 +21,7 @@ public sealed class FileAuthoringStore : IAuthoringStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxDocumentLength, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxDocumentLength, AuthoringOptions.MaxDocumentLengthCeiling);
         this.maxDocumentLength = maxDocumentLength;
         var full = Path.GetFullPath(folder);
         if (!Directory.Exists(full))
