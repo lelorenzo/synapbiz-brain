@@ -10,8 +10,11 @@ namespace Synapbiz.Brain.Process;
 public static class PlainText
 {
     /// <summary>
-    /// A text as one line of plain text: every control character, line or paragraph separator, bidirectional override and white space becomes
-    /// a space, a run of them becomes one space and the ends are trimmed. The words stay as written.
+    /// A text as one line of plain text. Every control character, line or paragraph separator and white space becomes a space, a run of
+    /// them becomes one space and the ends are trimmed. Every format character (Unicode category Cf: zero-width and word-joining marks,
+    /// the byte-order mark, left-to-right and right-to-left marks, bidirectional embeddings, overrides and isolates, the soft hyphen) and
+    /// every tag character (U+E0000 to U+E007F) is removed: none of them shows, so none can hide a word or reorder what is shown.
+    /// The words stay as written.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns>The text on one line.</returns>
@@ -21,10 +24,14 @@ public static class PlainText
 
         var line = new StringBuilder(text.Length);
         var pendingSpace = false;
-        foreach (var character in text)
+        foreach (var rune in text.EnumerateRunes())
         {
-            if (char.IsControl(character) || char.IsWhiteSpace(character) || character is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069'
-                || char.GetUnicodeCategory(character) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+            if (IsInvisible(rune))
+            {
+                continue;
+            }
+
+            if (IsSpacing(rune))
             {
                 pendingSpace = line.Length > 0;
                 continue;
@@ -36,9 +43,15 @@ public static class PlainText
                 pendingSpace = false;
             }
 
-            line.Append(character);
+            line.Append(rune.ToString());
         }
 
         return line.ToString();
     }
+
+    private static bool IsInvisible(Rune rune) =>
+        rune.Value is >= 0xE0000 and <= 0xE007F || Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format;
+
+    private static bool IsSpacing(Rune rune) =>
+        Rune.IsControl(rune) || Rune.IsWhiteSpace(rune) || Rune.GetUnicodeCategory(rune) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }
