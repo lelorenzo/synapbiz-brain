@@ -89,7 +89,7 @@ Every answer is an object. A success is `{ "ok": true, "say": "...", ...data }`;
 | `authoring.ready.wait_without_timeout` | Every wait has a timeout, or a known gap with a reason. |
 | `authoring.ready.outside_catalog` | Nothing the process names is outside the catalog. |
 | `authoring.ready.version_not_newer` | When the draft comes from an approved process (`basedOn`), its version is greater than the version of that process. |
-| `authoring.ready.base_stale` | The approved process did not change after the draft was based on it. To start again on the current version, read the process with `flow_get`, make the changes on it, and save with `basedOn` set to its id, which records the current hash. |
+| `authoring.ready.base_stale` | The approved process did not change after the draft was based on it, and a draft with no base is not for an id that has an approved process by now. To start again on the current version, read the process with `flow_get`, make the changes on it, and save with `basedOn` set to its id, which records the current hash. |
 | `authoring.ready.base_mismatch` | The draft has the id of the approved process it comes from. |
 
 A known gap is `{check, step, route, reason}`; the reason is at least ten characters (`authoring.gaps.reason_short` refuses a shorter one and saves nothing). When a ready answer relies on known gaps it names each one with its reason, and the proposal file carries them, so the reviewer sees what was accepted knowingly.

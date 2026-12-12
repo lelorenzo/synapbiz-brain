@@ -30,7 +30,7 @@ internal static class FlowAnalyzer
         var process = loaded.Process;
         var problems = document is null ? [] : CatalogCheck.Draft(catalog, document);
         var report = process is null ? null : FlowScenarioReport.Of(process, locale);
-        var readiness = ReadinessChecks.Run(document, loaded.Errors, process, report, draft.KnownGaps, catalog, problems, BaseOf(context, draft));
+        var readiness = ReadinessChecks.Run(document, loaded.Errors, process, report, draft.KnownGaps, catalog, problems, BaseOf(context, id, draft));
         IReadOnlyList<KnownGap> applied = process is null || report is null ? [] : ReadinessChecks.Applied(process, report, draft.KnownGaps);
         var known = process is null ? [] : context.ApprovedFlows(catalog).Select(item => item.Process).OfType<BrainProcess>().ToList();
 
@@ -59,11 +59,18 @@ internal static class FlowAnalyzer
     }
 
     // What the readiness checks need about the approved process the draft came from.
-    private static ReadinessBase? BaseOf(ToolContext context, StoredDraft draft)
+    private static ReadinessBase? BaseOf(ToolContext context, string id, StoredDraft draft)
     {
         if (draft.Base is not { } basis)
         {
-            return null;
+            // A draft without a base claims to be a new process. If an approved process has this id by now, it is not: it has to be
+            // re-based on that process (a save with `basedOn`) before it can be proposed.
+            if (context.Store.ReadApproved(DocumentKind.Flow, id) is not { } appeared)
+            {
+                return null;
+            }
+
+            return new ReadinessBase(id, 0, AuthoringJson.Whole(AuthoringJson.TryObject(appeared)?["version"]), Stale: true);
         }
 
         var text = context.Store.ReadApproved(DocumentKind.Flow, basis.Id);
