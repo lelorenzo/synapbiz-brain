@@ -196,7 +196,7 @@ public static class FlowChangeDescriber
             {
                 var value = label[3..];
                 var shown = step?.Kind == OutlineStepKind.HumanTask ? wordsAfter.Outcome(value) : value;
-                return T("route.on", ("value", shown));
+                return T("route.on", ("value", PlainText.Line(shown)));
             }
 
             return T("route." + label);

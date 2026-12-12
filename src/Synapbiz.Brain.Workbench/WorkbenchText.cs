@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Nuvora.Decisions.Contracts.Tables;
+using Synapbiz.Brain.Process;
 
 namespace Synapbiz.Brain.Workbench;
 
@@ -34,7 +35,8 @@ public static class WorkbenchText
             }
         }
 
-        return text.ToString().Trim();
+        // An identifier comes from a document, so its readable name is one plain line (scan #14).
+        return PlainText.Line(text.ToString());
     }
 
     /// <summary>
@@ -68,7 +70,7 @@ public static class WorkbenchText
 
     private static string DefaultText(DecisionValue value, WorkbenchLocale locale) => value switch
     {
-        CodeValue code => code.Value,
+        CodeValue code => PlainText.Line(code.Value),
         EnumValue member => Humanize(member.Value),
         BooleanValue flag => SentenceTemplates.Text(locale, flag.Value ? "value.true" : "value.false"),
         IntegerValue integer => integer.Value.ToString(CultureInfo.InvariantCulture),

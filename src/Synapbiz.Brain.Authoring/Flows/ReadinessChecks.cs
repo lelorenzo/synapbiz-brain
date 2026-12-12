@@ -240,7 +240,7 @@ public static class ReadinessChecks
         {
             var value = label[3..];
             var words = FlowWords.For(process, locale);
-            return AuthoringText.Text(locale, "route.on", ("value", outline.Step(stepId)?.Kind == OutlineStepKind.HumanTask ? words.Outcome(value) : value));
+            return AuthoringText.Text(locale, "route.on", ("value", PlainText.Line(outline.Step(stepId)?.Kind == OutlineStepKind.HumanTask ? words.Outcome(value) : value)));
         }
 
         return AuthoringText.Text(locale, "route." + label);
