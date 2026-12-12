@@ -118,7 +118,7 @@ internal static class BrainMcpProgram
     private static IAuthoringStore Open(string workspace, string? catalog, out string? catalogProblem)
     {
         catalogProblem = null;
-        var files = new FileAuthoringStore(workspace);
+        var files = new FileAuthoringStore(workspace, AuthoringOptions.DefaultMaxDocumentLength);
         if (catalog is null)
         {
             return files;

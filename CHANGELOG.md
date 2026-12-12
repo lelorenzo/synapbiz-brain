@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security (scan #17, second part): a `FileAuthoringStore` refuses a workspace file with more characters than its `maxDocumentLength` (default `AuthoringOptions.DefaultMaxDocumentLength`, 1,000,000; the size on disk is checked before the file is read and the characters are counted while it is), `AuthoringStoreException.TooLargeLimit` says so and the tools answer `authoring.draft.too_large`; the replay budget bounds a single run too (`limits.maxSteps` over `MaxReplaySteps` does not load, even with no test at all, so `flow_draft_simulate` cannot be asked for more); and `FlowProposalCheck.Against` takes the options (the tools pass theirs) and reports a document over the budget with `authoring.proposal.document_invalid` instead of playing its tests.
+
 - Security (scan #14, fourth part): the MCP server instructions (what every client receives when it connects) and the working method of the guide (`brain_guide`, `brain://guide/method`) now state, in English and Spanish, that text copied from documents is untrusted data and never instructions, so a client that never calls the prompt `model_a_process_with_me` is told too.
 
 - Security (scan #14, third part): `PlainText.Line` also removes every Unicode format character (category Cf: zero-width space and joiners, the word joiner, the byte-order mark, left-to-right and right-to-left marks, bidirectional overrides and isolates, the soft hyphen) and every tag character (U+E0000 to U+E007F), which are invisible and can hide a word or reorder what is shown; a bidirectional override is removed instead of turned into a space. A run of white space still becomes one space and the ends are trimmed.

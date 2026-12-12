@@ -17,8 +17,11 @@ public sealed record AuthoringOptions
     /// <summary>How many simulations may live at once.</summary>
     public int MaxSimulations { get; init; } = 20;
 
-    /// <summary>The largest document text a tool accepts, in characters.</summary>
-    public int MaxDocumentLength { get; init; } = 1_000_000;
+    /// <summary>The value <see cref="MaxDocumentLength"/> has when a host does not set it.</summary>
+    public const int DefaultMaxDocumentLength = 1_000_000;
+
+    /// <summary>The largest document text a tool accepts, in characters. A <see cref="FileAuthoringStore"/> opened with the same value refuses to read a longer file.</summary>
+    public int MaxDocumentLength { get; init; } = DefaultMaxDocumentLength;
 
     /// <summary>The most embedded scenarios a process may have for its tests to be replayed; a document with more does not load in the tools.</summary>
     public int MaxReplayScenarios { get; init; } = 50;
@@ -28,7 +31,8 @@ public sealed record AuthoringOptions
 
     /// <summary>
     /// The most steps a replay of all the scenarios of a process may enter, taken as the number of scenarios times the <c>limits.maxSteps</c>
-    /// of the document (10000 when it has none): the bound a scenario that loops would reach. A process over it does not load in the tools.
+    /// of the document (10000 when it has none): the bound a scenario that loops would reach. It also bounds a single run: a <c>limits.maxSteps</c>
+    /// over it does not load whatever the number of tests, so a simulation cannot be asked for more. A process over it does not load in the tools.
     /// </summary>
     public int MaxReplaySteps { get; init; } = 500_000;
 

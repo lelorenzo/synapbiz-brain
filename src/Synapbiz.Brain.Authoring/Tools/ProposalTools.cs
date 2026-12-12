@@ -118,7 +118,7 @@ internal static class ProposalTools
         };
 
         var approvedText = draft.Base is null ? context.Store.ReadApproved(DocumentKind.Flow, id) : context.Store.ReadApproved(DocumentKind.Flow, draft.Base.Id);
-        var problems = FlowProposalCheck.Against(proposal, context.FlowContext(catalog, id), approvedText, draft.Base?.Id);
+        var problems = FlowProposalCheck.Against(proposal, context.FlowContext(catalog, id), approvedText, draft.Base?.Id, context.Options);
         if (problems.Count > 0)
         {
             var first = problems[0];
