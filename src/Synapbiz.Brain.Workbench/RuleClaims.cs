@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Synapbiz.Brain.Process;
 
 namespace Synapbiz.Brain.Workbench;
 
@@ -114,7 +115,7 @@ public sealed record RuleClaims
         var newBySource = later.Readable.GroupBy(source => source.Source, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         foreach (var source in later.Readable.Where(source => !oldBySource.ContainsKey(source.Source)))
         {
-            sentences.Add(SentenceTemplates.Text(locale, "claims.source.added", ("source", Code(source.Source)), ("version", source.Version), ("relation", RelationWord(source.Relation, locale))));
+            sentences.Add(SentenceTemplates.Text(locale, "claims.source.added", ("source", Code(source.Source)), ("version", PlainText.Line(source.Version)), ("relation", RelationWord(source.Relation, locale))));
         }
 
         foreach (var source in earlier.Readable.Where(source => !newBySource.ContainsKey(source.Source)))
@@ -127,7 +128,7 @@ public sealed record RuleClaims
             var was = oldBySource[source.Source];
             if (!string.Equals(was.Version, source.Version, StringComparison.Ordinal))
             {
-                sentences.Add(SentenceTemplates.Text(locale, "claims.source.version", ("source", Code(source.Source)), ("was", was.Version), ("now", source.Version)));
+                sentences.Add(SentenceTemplates.Text(locale, "claims.source.version", ("source", Code(source.Source)), ("was", PlainText.Line(was.Version)), ("now", PlainText.Line(source.Version))));
             }
 
             if (was.Relation != source.Relation)
@@ -166,7 +167,8 @@ public sealed record RuleClaims
             : SentenceTemplates.Text(locale, "claims.authority.changed", ("was", Code(was)), ("now", Code(now)));
     }
 
-    private static string Code(string value) => "`" + value + "`";
+    // A source, a version and an authority are text a document author wrote and they reach people, and assistants, in sentences.
+    private static string Code(string value) => "`" + PlainText.Line(value) + "`";
 
     private static string? ReadAuthority(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;

@@ -94,7 +94,12 @@ public static class FlowChangeDescriber
             ("tests", AuthoringText.Number(outline.Scenarios.Count)));
     }
 
-    internal static string Quote(string text) => "“" + text + "”";
+    /// <summary>
+    /// A text of a document between quotation marks, for a sentence. It is the one place the authoring sentences quote a name, a title or a
+    /// label a document author wrote, so it is where the text becomes one line of plain text: a line break, a control, a bidirectional or
+    /// invisible character in it can never start a paragraph of its own in a <c>say</c> text.
+    /// </summary>
+    internal static string Quote(string text) => "“" + PlainText.Line(text) + "”";
 
     private static string Summary(FlowDiff diff, List<FlowBehaviourChange> different, int replayed, WorkbenchLocale locale)
     {

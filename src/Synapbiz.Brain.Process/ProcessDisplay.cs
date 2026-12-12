@@ -192,34 +192,7 @@ public sealed partial class ProcessDisplay
 
     // A label is text a document author wrote and it reaches people, and assistants, in sentences: it is read as one line of plain text.
     private static string? LabelText(JsonNode? node) =>
-        JsonText.Text(node) is { Length: > 0 and <= MaximumLabelLength } text && PlainLine(text) is { Length: > 0 } line ? line : null;
-
-    // Every control character, line or paragraph separator and bidirectional override becomes a space; a run of white space becomes one
-    // space and the ends are trimmed. The words stay as the author wrote them: only the layout that could pass for something else goes.
-    private static string PlainLine(string text)
-    {
-        var line = new System.Text.StringBuilder(text.Length);
-        var pendingSpace = false;
-        foreach (var character in text)
-        {
-            if (char.IsControl(character) || char.IsWhiteSpace(character) || character is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069'
-                || char.GetUnicodeCategory(character) is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator)
-            {
-                pendingSpace = line.Length > 0;
-                continue;
-            }
-
-            if (pendingSpace)
-            {
-                line.Append(' ');
-                pendingSpace = false;
-            }
-
-            line.Append(character);
-        }
-
-        return line.ToString();
-    }
+        JsonText.Text(node) is { Length: > 0 and <= MaximumLabelLength } text && PlainText.Line(text) is { Length: > 0 } line ? line : null;
 
     [GeneratedRegex(@"\A[a-z]{2}\z", RegexOptions.CultureInvariant)]
     private static partial Regex LanguagePattern();

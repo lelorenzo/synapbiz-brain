@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security (scan #14, second pass): every name, title or label a document author wrote that a sentence quotes is read as one line of plain text at the sink, not only the display labels. `PlainText.Line` (in `Synapbiz.Brain.Process`, one implementation for the process display, the rule labels and the authoring tools; it replaces the two private copies) is applied by `FlowChangeDescriber.Quote`, so the names of tests (`ready.finding.scenario`, `ready.finding.scenarionames`, the change texts), the names of golden cases of a rule (`say.rule.failing`, `say.rule.test.fail`) and the `meta.title` fallback of a rule reach `say` and `reasons` on one line; the sources, versions and authority of a rule (`RuleClaims`) and an id in code style do too.
+
 - Security (scan #17): `MaxDocumentLength` is enforced after a test is added to a draft process and after the edits of a rule draft (the kept edits count); `AuthoringOptions` gains `MaxReplayScenarios` (50), `MaxReplayEvents` (1000) and `MaxReplaySteps` (500000), and a process over them does not load in the tools (`authoring.replay.too_large`), so no embedded test of it is replayed. The format `brain.process@1` is unchanged.
 
 - Security (scan #18, first part): `ProcessHostOptions.MaxEventPayloadBytes` (default 1 MiB, 1 to 16 MiB) bounds the UTF-8 size of an event payload; `PublishEventAsync` refuses a longer one with an `ArgumentException` before it is parsed, protected or stored. The fan-out of one event and the number of events a case buffers are not bounded yet (see the scan notes).
