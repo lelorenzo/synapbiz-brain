@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security (scan #18, first part): `ProcessHostOptions.MaxEventPayloadBytes` (default 1 MiB, 1 to 16 MiB) bounds the UTF-8 size of an event payload; `PublishEventAsync` refuses a longer one with an `ArgumentException` before it is parsed, protected or stored. The fan-out of one event and the number of events a case buffers are not bounded yet (see the scan notes).
+
 - Security (scan #19): `IProcessEngine.StartAsync` refuses a business key that starts with `@` (after white space) with an `ArgumentException`; the prefix is reserved for the keys the host makes for a schedule occurrence (`@schedule/...`), so a caller can no longer hold an occurrence's key before the schedule fires.
 
 - Security (scan #15): a process draft saved while no approved process had its id has no base; when an approved process with that id appears later, the draft is no longer ready (`authoring.ready.base_stale`, fixed by saving with `basedOn`) and `FlowProposalCheck.Against` reports `authoring.proposal.base_stale` for a proposal without a base when the approved text is given.

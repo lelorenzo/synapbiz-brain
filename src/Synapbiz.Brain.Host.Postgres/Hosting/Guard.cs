@@ -57,6 +57,19 @@ internal static class Guard
         }
     }
 
+    /// <summary>
+    /// A text that is at most <paramref name="maxBytes"/> long in UTF-8. It is checked before the text is parsed or copied anywhere, and a
+    /// null text is left for the check that follows.
+    /// </summary>
+    internal static void MaxUtf8Bytes(string? value, int maxBytes, string name)
+    {
+        // A UTF-16 character is at least one UTF-8 byte, so a text with more characters than the limit is over it without being counted.
+        if (value is not null && (value.Length > maxBytes || System.Text.Encoding.UTF8.GetByteCount(value) > maxBytes))
+        {
+            throw new ArgumentException("The value must not be longer than " + maxBytes + " bytes in UTF-8.", name);
+        }
+    }
+
     /// <summary>A text that must be the text of a JSON object.</summary>
     internal static void JsonObject(string? value, string name)
     {

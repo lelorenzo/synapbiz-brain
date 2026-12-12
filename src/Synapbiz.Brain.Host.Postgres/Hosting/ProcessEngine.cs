@@ -75,6 +75,7 @@ internal sealed class ProcessEngine : IProcessEngine
         Guard.Id(processEvent.TenantId, nameof(processEvent.TenantId));
         Guard.Id(processEvent.EventId, nameof(processEvent.EventId));
         ArgumentNullException.ThrowIfNull(processEvent.Name);
+        Guard.MaxUtf8Bytes(processEvent.PayloadJson, options.MaxEventPayloadBytes, nameof(processEvent.PayloadJson));
         Guard.JsonObject(processEvent.PayloadJson, nameof(processEvent.PayloadJson));
         var tenant = processEvent.TenantId;
         var now = runtime.Time.GetUtcNow();

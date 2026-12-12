@@ -99,6 +99,7 @@ internal static class CaseProcessesRegistration
 | `EffectLease` | 120 s | How long a claimed effect stays claimed; it must be longer than `PortTimeout` |
 | `ScheduleMisfireGrace` | 5 min | How late a schedule occurrence may be handled and still count as on time |
 | `PurgeLockTimeout` | 10 s | How long `PurgeInstanceAsync` keeps trying to lock a tree that another transaction holds (greater than zero, at most 5 minutes); then the result is `Refused` with `process.purge.busy` |
+| `MaxEventPayloadBytes` | 1 MiB | The longest event payload `PublishEventAsync` accepts, in UTF-8 bytes (1 to 16 MiB); a longer one is refused with an `ArgumentException` before it is parsed, protected or stored |
 
 `PostgresProcessStoreOptions.Schema` is the schema that holds the tables (`^[a-z_][a-z0-9_]{0,62}$`, default `brain`). Time comes from the registered `TimeProvider` (the system clock by default); the host never reads another clock.
 
