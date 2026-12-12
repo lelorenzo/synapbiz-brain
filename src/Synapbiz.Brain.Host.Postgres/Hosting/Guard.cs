@@ -21,6 +21,20 @@ internal static class Guard
         }
     }
 
+    /// <summary>
+    /// The business key of a start a caller asks for: an id that does not start with <see cref="TriggerInputs.ReservedPrefix"/> (after
+    /// white space). That prefix belongs to the keys the host makes for a schedule occurrence, whose uniqueness is what keeps one
+    /// occurrence one instance: a caller must not be able to hold one of them before the schedule does.
+    /// </summary>
+    internal static void StartKey(string? value, string name)
+    {
+        Id(value, name);
+        if (value!.AsSpan().TrimStart().StartsWith(TriggerInputs.ReservedPrefix))
+        {
+            throw new ArgumentException("The value must not start with '" + TriggerInputs.ReservedPrefix + "': that prefix is reserved for the keys the host makes.", name);
+        }
+    }
+
     /// <summary>An integer that must lie between two bounds, both included; the name is the one of the offending member (a record member, for a query record).</summary>
     internal static void InRange(int value, int minimum, int maximum, string name)
     {
@@ -40,6 +54,28 @@ internal static class Guard
         if (value is not null && value.Any(char.IsControl))
         {
             throw new ArgumentException("The value must not contain a control character.", name);
+        }
+    }
+
+    /// <summary>
+    /// A text that is at most <paramref name="maxBytes"/> long in UTF-8. It is checked before the text is parsed or copied anywhere, and a
+    /// null text is left for the check that follows.
+    /// </summary>
+    internal static void MaxUtf8Bytes(string? value, int maxBytes, string name)
+    {
+        // A UTF-16 character is at least one UTF-8 byte, so a text with more characters than the limit is over it without being counted.
+        if (value is not null && (value.Length > maxBytes || System.Text.Encoding.UTF8.GetByteCount(value) > maxBytes))
+        {
+            throw new ArgumentException("The value must not be longer than " + maxBytes + " bytes in UTF-8.", name);
+        }
+    }
+
+    /// <summary>A text that is null or at most <paramref name="maxLength"/> characters long.</summary>
+    internal static void MaxLength(string? value, int maxLength, string name)
+    {
+        if (value is not null && value.Length > maxLength)
+        {
+            throw new ArgumentException("The value must not be longer than " + maxLength + " characters.", name);
         }
     }
 

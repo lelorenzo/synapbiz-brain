@@ -190,8 +190,9 @@ public sealed partial class ProcessDisplay
         return result;
     }
 
+    // A label is text a document author wrote and it reaches people, and assistants, in sentences: it is read as one line of plain text.
     private static string? LabelText(JsonNode? node) =>
-        JsonText.Text(node) is { Length: > 0 and <= MaximumLabelLength } text ? text : null;
+        JsonText.Text(node) is { Length: > 0 and <= MaximumLabelLength } text && PlainText.Line(text) is { Length: > 0 } line ? line : null;
 
     [GeneratedRegex(@"\A[a-z]{2}\z", RegexOptions.CultureInvariant)]
     private static partial Regex LanguagePattern();

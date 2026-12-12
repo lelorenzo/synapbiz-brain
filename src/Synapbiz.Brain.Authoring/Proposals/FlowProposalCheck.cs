@@ -33,9 +33,10 @@ public static class FlowProposalCheck
     /// <summary>Checks the proposal. An empty list means it is consistent.</summary>
     /// <param name="proposal">The proposal.</param>
     /// <param name="context">What the document is loaded against.</param>
-    /// <param name="approvedText">The text of the approved document with the id of the proposal now, or null when there is none or it is not known.</param>
+    /// <param name="approvedText">The text of the approved document with the id of the proposal now, or null when there is none or it is not known. When it is given, the proposal must carry the base it was made from.</param>
     /// <param name="baseId">The id of the approved document the proposal was made from, or null when it has no base. A proposal keeps the id of its base.</param>
-    public static IReadOnlyList<WorkbenchError> Against(FlowProposal proposal, ProcessLoadContext context, string? approvedText = null, string? baseId = null)
+    /// <param name="options">The limits of the tools; the replay budget of them applies here too: a document over it is reported with <see cref="ErrorDocument"/> and its tests are not played. The defaults when null.</param>
+    public static IReadOnlyList<WorkbenchError> Against(FlowProposal proposal, ProcessLoadContext context, string? approvedText = null, string? baseId = null, AuthoringOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(proposal);
         ArgumentNullException.ThrowIfNull(context);
@@ -62,7 +63,12 @@ public static class FlowProposalCheck
                 findings.Add(new WorkbenchError(ErrorIdentity, "/process", "The document has another id or version than the proposal states."));
             }
 
-            if (process.RunScenarios().Results.Any(result => !result.Passed))
+            // Playing the tests of a document is work the document sets: the tools do not replay one that is over the budget, and neither does this check.
+            if (ReplayBudget.Exceeded(proposal.DocumentJson, options ?? new AuthoringOptions()) is { } over)
+            {
+                findings.Add(new WorkbenchError(ErrorDocument, "/document" + over.Path, over.Code + " at " + over.Path));
+            }
+            else if (process.RunScenarios().Results.Any(result => !result.Passed))
             {
                 findings.Add(new WorkbenchError(ErrorTests, "/tests", "A test of the document does not pass."));
             }
@@ -78,10 +84,18 @@ public static class FlowProposalCheck
             findings.Add(new WorkbenchError(ErrorVersion, "/process/version", "The version must be greater than the base version."));
         }
 
-        if (approvedText is not null && proposal.BaseContentHash is { } baseHash
-            && !string.Equals(AuthoringJson.Hash(DocumentKind.Flow, approvedText), baseHash, StringComparison.Ordinal))
+        if (approvedText is not null)
         {
-            findings.Add(new WorkbenchError(ErrorBaseStale, "/process/baseContentHash", "The approved process changed after the proposal was made."));
+            // A proposal without a base says "there was no approved process with this id when I was made"; an approved text that is
+            // here now contradicts it, so the proposal does not hold the base and the diff a reviewer needs.
+            if (proposal.BaseContentHash is not { } baseHash)
+            {
+                findings.Add(new WorkbenchError(ErrorBaseStale, "/process/baseContentHash", "The proposal has no base, but an approved process with this id exists now."));
+            }
+            else if (!string.Equals(AuthoringJson.Hash(DocumentKind.Flow, approvedText), baseHash, StringComparison.Ordinal))
+            {
+                findings.Add(new WorkbenchError(ErrorBaseStale, "/process/baseContentHash", "The approved process changed after the proposal was made."));
+            }
         }
 
         return findings;

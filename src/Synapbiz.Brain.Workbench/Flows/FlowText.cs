@@ -6,8 +6,8 @@ namespace Synapbiz.Brain.Workbench.Flows;
 /// <summary>The small pieces every flow sentence is built from: ids in code style, lists, durations and the way a timeout is worded.</summary>
 internal static class FlowText
 {
-    /// <summary>An id as it is written in a sentence: between backticks, exactly as the document spells it.</summary>
-    internal static string Code(string id) => "`" + id + "`";
+    /// <summary>An id as it is written in a sentence: between backticks, as the document spells it, on one line of plain text.</summary>
+    internal static string Code(string id) => "`" + PlainText.Line(id) + "`";
 
     /// <summary>A list of ids in code style joined with the word of the language.</summary>
     internal static string Codes(WorkbenchLocale locale, IEnumerable<string> ids, string joiner = "join.and") =>

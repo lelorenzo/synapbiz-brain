@@ -22,7 +22,7 @@ internal static partial class PersonWords
             return view.Title;
         }
 
-        return AuthoringJson.Text(rule.Meta["title"]) is { Length: > 0 } title ? title : WorkbenchText.Humanize(rule.Id);
+        return AuthoringJson.Text(rule.Meta["title"]) is { Length: > 0 } title && PlainText.Line(title) is { Length: > 0 } line ? line : WorkbenchText.Humanize(rule.Id);
     }
 
     [GeneratedRegex("`([^`]+)`")]

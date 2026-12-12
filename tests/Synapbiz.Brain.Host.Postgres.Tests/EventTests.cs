@@ -36,6 +36,38 @@ public sealed class EventTests
     }
 
     [Fact]
+    public async Task AnEventPayloadOverTheConfiguredByteLimitIsRefusedBeforeAnyRowIsWritten()
+    {
+        await using var rig = await Rig.CreateAsync(configureHost: host => host.MaxEventPayloadBytes = 64);
+        rig.Catalog.Add(Fixtures.Host("wait-reply"));
+        await rig.StartAsync("host.wait", "k-1");
+        var big = "{\"text\":\"" + new string('x', 64) + "\"}";
+
+        var act = () => rig.Engine.PublishEventAsync(Reply("e-1", "c-1", payload: big));
+
+        (await act.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("PayloadJson");
+        (await rig.CountAsync("process_event")).Should().Be(0);
+        (await rig.CountAsync("process_inbox")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheByteLimitCountsUtf8BytesNotCharactersAndAPayloadExactlyAtItIsAccepted()
+    {
+        await using var rig = await Rig.CreateAsync(configureHost: host => host.MaxEventPayloadBytes = 40);
+        rig.Catalog.Add(Fixtures.Host("wait-reply"));
+        await rig.StartAsync("host.wait", "k-1");
+        var exact = "{\"text\":\"" + new string('x', 40 - "{\"text\":\"\"}".Length) + "\"}";
+        var wide = "{\"text\":\"" + new string('\u00e9', 20) + "\"}";
+
+        var accepted = await rig.Engine.PublishEventAsync(Reply("e-1", "c-1", payload: exact));
+        var refused = () => rig.Engine.PublishEventAsync(Reply("e-2", "c-1", payload: wide));
+
+        exact.Length.Should().Be(40);
+        accepted.Status.Should().Be(PublishStatus.Queued);
+        (await refused.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("PayloadJson");
+    }
+
+    [Fact]
     public async Task AnEventIsRoutedByNameAndCorrelationToTheInstancesThatWaitForIt()
     {
         await using var rig = await Rig.CreateAsync();

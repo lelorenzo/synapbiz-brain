@@ -134,7 +134,7 @@ internal static class SimulationTools
             return Results.Refuse(locale, "draft.not_found", [("id", id)], "There is no draft with this id. Save one with flow_draft_save first.");
         }
 
-        var loaded = BrainProcessLoader.Load(draft.Text, context.FlowContext(catalog, id));
+        var loaded = context.LoadFlow(draft.Text, context.FlowContext(catalog, id));
         if (loaded.Process is not { } process)
         {
             return Results.Refuse(locale, "simulation.draft_not_loaded", [("id", id)], "The draft does not load, so no case can run on it. Fix the loader errors first.");

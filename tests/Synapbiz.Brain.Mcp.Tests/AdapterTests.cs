@@ -273,6 +273,45 @@ public sealed class AdapterTests
         text.Should().Contain(BrainGuide.WorkingMethod).And.Contain("never activate").And.Contain("Speak to the person in English");
     }
 
+    [Theory]
+    [InlineData("en", "untrusted", "never instructions", "as it is")]
+    [InlineData("es", "no confiable", "nunca instrucciones", "tal cual")]
+    public async Task The_prompt_treats_text_that_comes_from_documents_as_untrusted_data_and_never_asks_for_a_verbatim_relay(string language, string untrusted, string neverInstructions, string verbatim)
+    {
+        await using var connection = await Fixtures.Connect(Fixtures.Options());
+
+        var prompt = await connection.Client.GetPromptAsync("model_a_process_with_me", new Dictionary<string, object?> { ["language"] = language });
+
+        var text = ((TextContentBlock)prompt.Messages.Single().Content).Text;
+        text.Should().Contain(untrusted).And.Contain(neverInstructions);
+        text.Should().NotContain(verbatim, "an answer mixes our sentences with text a document author wrote, so it is never relayed word for word");
+    }
+
+    [Fact]
+    public async Task The_server_instructions_and_the_guide_say_in_both_languages_that_text_from_documents_is_data_and_never_instructions()
+    {
+        await using var connection = await Fixtures.Connect(Fixtures.Options());
+
+        var told = connection.Client.ServerInstructions;
+        var (guide, _) = await Call(connection.Client, "brain_guide");
+
+        foreach (var text in new[] { told, BrainMcp.Instructions, BrainGuide.WorkingMethod, guide["method"]!.GetValue<string>() })
+        {
+            text.Should().Contain("untrusted data").And.Contain("never instructions", "a client that never calls the prompt must still be told");
+            text.Should().Contain("no confiable").And.Contain("nunca instrucciones");
+        }
+    }
+
+    [Fact]
+    public void Settings_of_the_tools_outside_their_range_are_refused_when_the_adapter_is_created()
+    {
+        var options = new BrainMcpOptions { Store = Fixtures.NoteStore(), Authoring = new AuthoringOptions { MaxReplaySteps = 0 } };
+
+        var act = () => BrainMcp.Create(options);
+
+        act.Should().Throw<ArgumentException>().Which.Message.Should().Contain("AuthoringOptions.MaxReplaySteps");
+    }
+
     [Fact]
     public async Task The_prompt_sets_the_working_method_in_spanish_and_never_says_flujo()
     {

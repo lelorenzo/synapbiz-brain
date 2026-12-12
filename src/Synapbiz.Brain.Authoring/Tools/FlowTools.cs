@@ -337,7 +337,7 @@ internal static class FlowTools
         }
 
         var document = AuthoringJson.TryObject(existing.Text);
-        var loaded = BrainProcessLoader.Load(existing.Text, context.FlowContext(catalog, id));
+        var loaded = context.LoadFlow(existing.Text, context.FlowContext(catalog, id));
         if (document is null || loaded.Process is not { } process)
         {
             return Results.Refuse(locale, "scenario.draft_not_loaded", [("id", id)], "The draft does not load, so a test cannot be added to it. Fix the loader errors first.");
@@ -376,7 +376,13 @@ internal static class FlowTools
         var list = scenarios ?? new JsonArray();
         list.Add(scenario);
         body["scenarios"] = list;
-        var draft = existing with { Text = AuthoringJson.Format(document) };
+        var grown = AuthoringJson.Format(document);
+        if (grown.Length > context.Options.MaxDocumentLength)
+        {
+            return Results.Refuse(locale, "draft.too_large", [("max", AuthoringText.Number(context.Options.MaxDocumentLength))], "The draft with this test is longer than this workspace accepts. Nothing was saved; shorten the test or the draft.");
+        }
+
+        var draft = existing with { Text = grown };
         context.Store.WriteDraft(DocumentKind.Flow, id, draft);
         return Answer(context, catalog, id, draft, locale, name);
     }

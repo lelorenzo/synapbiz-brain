@@ -34,6 +34,26 @@ public sealed class ProcessHostOptions
     /// the code <c>process.purge.busy</c> and nothing has changed.
     /// </summary>
     public TimeSpan PurgeLockTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// The longest <see cref="ProcessEvent.PayloadJson"/> <see cref="IProcessEngine.PublishEventAsync"/> accepts, in UTF-8 bytes, from 1 to
+    /// 16 MiB (16777216); default 1 MiB (1048576). A longer payload is refused with an <see cref="ArgumentException"/> before it is
+    /// parsed, protected or stored: the host keeps a protected copy of it for each instance it reaches.
+    /// </summary>
+    public int MaxEventPayloadBytes { get; set; } = 1_048_576;
+
+    /// <summary>
+    /// The longest <see cref="StartRequest.InputJson"/>, <see cref="ProcessActivation.InputJson"/> and <c>dataJson</c> of
+    /// <see cref="IProcessEngine.CompleteTaskAsync"/> the engine accepts, in UTF-8 bytes, from 1 to 16 MiB (16777216); default 1 MiB (1048576).
+    /// A longer text is refused with an <see cref="ArgumentException"/> before it is parsed, protected or stored.
+    /// </summary>
+    public int MaxInputBytes { get; set; } = 1_048_576;
+
+    /// <summary>
+    /// The longest <see cref="ProcessEvent.Name"/> and <see cref="ProcessEvent.Correlation"/> <see cref="IProcessEngine.PublishEventAsync"/>
+    /// accepts, in characters, from 1 to 1024; default 256. A longer one is refused with an <see cref="ArgumentException"/> before anything is stored.
+    /// </summary>
+    public int MaxEventKeyLength { get; set; } = 256;
 }
 
 /// <summary>Validates <see cref="ProcessHostOptions"/> when they are first resolved.</summary>
@@ -76,6 +96,21 @@ internal sealed class ProcessHostOptionsValidator : IValidateOptions<ProcessHost
         if (options.PurgeLockTimeout <= TimeSpan.Zero || options.PurgeLockTimeout > TimeSpan.FromMinutes(5))
         {
             failures.Add("ProcessHostOptions.PurgeLockTimeout must be greater than zero and at most 5 minutes.");
+        }
+
+        if (options.MaxEventPayloadBytes is < 1 or > 16 * 1024 * 1024)
+        {
+            failures.Add("ProcessHostOptions.MaxEventPayloadBytes must be between 1 and 16777216.");
+        }
+
+        if (options.MaxInputBytes is < 1 or > 16 * 1024 * 1024)
+        {
+            failures.Add("ProcessHostOptions.MaxInputBytes must be between 1 and 16777216.");
+        }
+
+        if (options.MaxEventKeyLength is < 1 or > 1024)
+        {
+            failures.Add("ProcessHostOptions.MaxEventKeyLength must be between 1 and 1024.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

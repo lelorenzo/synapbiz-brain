@@ -17,8 +17,24 @@ public sealed record AuthoringOptions
     /// <summary>How many simulations may live at once.</summary>
     public int MaxSimulations { get; init; } = 20;
 
-    /// <summary>The largest document text a tool accepts, in characters.</summary>
-    public int MaxDocumentLength { get; init; } = 1_000_000;
+    /// <summary>The value <see cref="MaxDocumentLength"/> has when a host does not set it.</summary>
+    public const int DefaultMaxDocumentLength = 1_000_000;
+
+    /// <summary>The largest document text a tool accepts, in characters. A <see cref="FileAuthoringStore"/> opened with the same value refuses to read a longer file.</summary>
+    public int MaxDocumentLength { get; init; } = DefaultMaxDocumentLength;
+
+    /// <summary>The most embedded scenarios a process may have for its tests to be replayed; a document with more does not load in the tools.</summary>
+    public int MaxReplayScenarios { get; init; } = 50;
+
+    /// <summary>The most scenario commands (<c>events</c>), counted over all the scenarios of a process, that are replayed for it.</summary>
+    public int MaxReplayEvents { get; init; } = 1_000;
+
+    /// <summary>
+    /// The most steps a replay of all the scenarios of a process may enter, taken as the number of scenarios times the <c>limits.maxSteps</c>
+    /// of the document (10000 when it has none): the bound a scenario that loops would reach. It also bounds a single run: a <c>limits.maxSteps</c>
+    /// over it does not load whatever the number of tests, so a simulation cannot be asked for more. A process over it does not load in the tools.
+    /// </summary>
+    public int MaxReplaySteps { get; init; } = 500_000;
 
     /// <summary>
     /// Where the tokens of simulation sessions come from: a function that returns a new unguessable text of at most 36 characters on every call.
@@ -26,6 +42,56 @@ public sealed record AuthoringOptions
     /// plain numbered <c>sim-1</c>, <c>sim-2</c>, which is only fit for tests and for a program that serves one trusted person.
     /// </summary>
     public Func<string>? SessionIds { get; init; }
+
+    /// <summary>
+    /// What is wrong with these settings, one sentence each naming the member, the way the host options are validated when first resolved:
+    /// the clock is not null, <see cref="MaxSimulations"/> is 1 to 1000, <see cref="SimulationLifetime"/> is above zero and at most one day,
+    /// <see cref="MaxDocumentLength"/> is 1 to 16777216, <see cref="MaxReplayScenarios"/> is 1 to 1000, <see cref="MaxReplayEvents"/> is 1 to
+    /// 100000 and <see cref="MaxReplaySteps"/> is 1 to 10000000. Empty when every limit is fine; <see cref="AuthoringTools"/> refuses to be created otherwise.
+    /// </summary>
+    public IReadOnlyList<string> Problems()
+    {
+        var problems = new List<string>();
+        if (Clock is null)
+        {
+            problems.Add("AuthoringOptions.Clock must not be null.");
+        }
+
+        if (MaxSimulations is < 1 or > 1_000)
+        {
+            problems.Add("AuthoringOptions.MaxSimulations must be between 1 and 1000.");
+        }
+
+        if (SimulationLifetime <= TimeSpan.Zero || SimulationLifetime > TimeSpan.FromDays(1))
+        {
+            problems.Add("AuthoringOptions.SimulationLifetime must be greater than zero and at most one day.");
+        }
+
+        if (MaxDocumentLength is < 1 or > MaxDocumentLengthCeiling)
+        {
+            problems.Add("AuthoringOptions.MaxDocumentLength must be between 1 and 16777216.");
+        }
+
+        if (MaxReplayScenarios is < 1 or > 1_000)
+        {
+            problems.Add("AuthoringOptions.MaxReplayScenarios must be between 1 and 1000.");
+        }
+
+        if (MaxReplayEvents is < 1 or > 100_000)
+        {
+            problems.Add("AuthoringOptions.MaxReplayEvents must be between 1 and 100000.");
+        }
+
+        if (MaxReplaySteps is < 1 or > 10_000_000)
+        {
+            problems.Add("AuthoringOptions.MaxReplaySteps must be between 1 and 10000000.");
+        }
+
+        return problems;
+    }
+
+    /// <summary>The largest value <see cref="MaxDocumentLength"/> may have (16 Mi characters).</summary>
+    internal const int MaxDocumentLengthCeiling = 16_777_216;
 }
 
 /// <summary>An approved or draft rule as loaded: its text, the rule and the loader errors.</summary>
@@ -102,13 +168,23 @@ internal sealed class ToolContext
         return new ProcessLoadContext(rules, ids);
     }
 
+    /// <summary>
+    /// Loads a process document. A document whose scenarios the tools would replay beyond the limits of the options does not load: it
+    /// comes back with <see cref="ReplayBudget.ErrorCode"/> as its one error, so that nothing replays it.
+    /// </summary>
+    internal BrainProcessLoadResult LoadFlow(string text, ProcessLoadContext loadContext)
+    {
+        var loaded = BrainProcessLoader.Load(text, loadContext);
+        return loaded.Process is not null && ReplayBudget.Exceeded(text, Options) is { } over ? new BrainProcessLoadResult(null, [over]) : loaded;
+    }
+
     internal IReadOnlyList<LoadedFlow> ApprovedFlows(AuthoringCatalog catalog)
     {
         var context = FlowContext(catalog);
         return [.. Store.ListApproved(DocumentKind.Flow).Select(id =>
         {
             var text = Store.ReadApproved(DocumentKind.Flow, id) ?? string.Empty;
-            var loaded = BrainProcessLoader.Load(text, context);
+            var loaded = LoadFlow(text, context);
             return new LoadedFlow(id, text, loaded.Process, loaded.Errors);
         })];
     }
@@ -121,7 +197,7 @@ internal sealed class ToolContext
             return null;
         }
 
-        var loaded = BrainProcessLoader.Load(text, FlowContext(catalog));
+        var loaded = LoadFlow(text, FlowContext(catalog));
         return new LoadedFlow(id, text, loaded.Process, loaded.Errors);
     }
 

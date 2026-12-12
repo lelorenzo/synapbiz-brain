@@ -38,6 +38,9 @@ services.AddBrainProcessHostPostgres(
         host.PortTimeout = TimeSpan.FromSeconds(60);
         host.EffectLease = TimeSpan.FromSeconds(120);         // must be longer than PortTimeout
         host.PurgeLockTimeout = TimeSpan.FromSeconds(10);     // how long PurgeInstanceAsync keeps trying to lock a held tree, up to 5 minutes
+        host.MaxEventPayloadBytes = 1_048_576;                // longest event payload PublishEventAsync accepts, in UTF-8 bytes, 1..16777216
+        host.MaxInputBytes = 1_048_576;                       // longest start input, activation input and task data, in UTF-8 bytes, 1..16777216
+        host.MaxEventKeyLength = 256;                         // longest event name and correlation, in characters, 1..1024
     });
 ```
 
@@ -83,6 +86,8 @@ It creates the schema and the tables if missing, under a transaction-scoped advi
 var engine = provider.GetRequiredService<IProcessEngine>();
 
 // One instance per business key and process. A second call returns the same instance with Created = false.
+// A business key that starts with @ (after white space) is refused with an ArgumentException: the prefix is reserved for the
+// keys the host makes for a schedule occurrence.
 var started = await engine.StartAsync(new StartRequest("t-1", "previsit.outreach", "case-1", "{\"case_ref\":\"c-1\"}"));
 
 // An event is de-duplicated by its id. It reaches every instance that waits for the name (and the correlation),

@@ -57,6 +57,10 @@ public sealed class AuthoringTool
 
                 return run(context, (JsonObject)arguments, language);
             }
+            catch (AuthoringStoreException error) when (error.TooLargeLimit is { } limit)
+            {
+                return Results.Refuse(language, "draft.too_large", [("max", AuthoringText.Number(limit))], "A file of the workspace is longer than this workspace accepts. Make it smaller, or ask the host to raise the limit.");
+            }
             catch (AuthoringStoreException error)
             {
                 return Results.Refuse(language, "workspace.store_failed", [], "The workspace refused the request: " + error.Message, new JsonObject { ["detail"] = error.Message });

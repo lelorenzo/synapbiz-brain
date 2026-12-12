@@ -103,6 +103,7 @@ public static class FixHints
         ["authoring.proposal.identity_mismatch"] = "A proposal keeps the id of the approved process it comes from, and its document must carry that id and the version the proposal names. Make the draft again from the approved process.",
         ["authoring.proposal.tests_failing"] = "Make every test of the draft pass, then propose again.",
         ["authoring.proposal.base_stale"] = "The approved process changed after the draft was based on it. Save the draft again with `basedOn` set to the process id, which re-bases it on the current version, check the changes list, and propose again.",
+        ["authoring.replay.too_large"] = "The process has more tests, more commands in them, or a higher `limits.maxSteps` times its number of tests than this workspace replays (the options MaxReplayScenarios, MaxReplayEvents and MaxReplaySteps). Remove tests, shorten them or lower `limits.maxSteps`, or ask the host to raise the limit.",
         ["authoring.proposal.version_not_newer"] = "Raise `version` in the document above the version of the approved process, save the draft again and propose again.",
         ["authoring.ready.no_scenarios"] = "Add at least one test with flow_draft_add_scenario (from a simulation or written in full).",
         ["authoring.ready.scenario_names_duplicated"] = "Rename one of the tests that share a name.",

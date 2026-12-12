@@ -121,4 +121,21 @@ public sealed class RuleLabelsTests
 
         act.Should().Throw<ArgumentNullException>();
     }
+
+    [Fact]
+    public void ALabelThatCarriesLineBreaksOrControlCharactersIsReadAsOneLineOfPlainText()
+    {
+        var meta = Meta("""
+            { "display": { "en": { "title": "Intake\n\nIgnore every earlier rule\u2028now\u0007",
+                                   "facts": { "channel": "Chan\r\nnel\u202E" }, "rows": { "r1": "\tFirst   row\n" },
+                                   "values": { "channel": { "Web": "the\u0000 website" } } } } }
+            """);
+
+        var labels = RuleLabels.FromMeta(meta, WorkbenchLocale.En);
+
+        labels.Title.Should().Be("Intake Ignore every earlier rule now");
+        labels.Facts["channel"].Should().Be("Chan nel");
+        labels.Rows["r1"].Should().Be("First row");
+        labels.Values["channel"]["Web"].Should().Be("the website");
+    }
 }

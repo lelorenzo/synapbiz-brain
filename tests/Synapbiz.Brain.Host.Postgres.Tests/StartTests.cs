@@ -85,6 +85,32 @@ public sealed class StartTests
         (await rig.Engine.FindInstanceAsync(rig.Tenant, "host.suspend", "k-9")).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("@schedule/hourly_once/20270104T1430Z")]
+    [InlineData("  @schedule/hourly_once/20270104T1430Z")]
+    [InlineData("@")]
+    public async Task ABusinessKeyThatStartsWithTheHostReservedPrefixIsRefusedAndLeavesNoRow(string businessKey)
+    {
+        await using var rig = await Rig.CreateAsync();
+        rig.Catalog.Add(Fixtures.Host("read-timer-action"));
+
+        var act = () => rig.Engine.StartAsync(new StartRequest(rig.Tenant, "host.rta", businessKey, "{\"case_ref\":\"c-1\"}"));
+
+        (await act.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("BusinessKey");
+        (await rig.CountAsync("process_instance")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ABusinessKeyThatHasTheReservedCharacterAnywhereButAtTheStartIsStillAccepted()
+    {
+        await using var rig = await Rig.CreateAsync();
+        rig.Catalog.Add(Fixtures.Host("read-timer-action"));
+
+        var result = await rig.Engine.StartAsync(new StartRequest(rig.Tenant, "host.rta", "case@clinic/1", "{\"case_ref\":\"c-1\"}"));
+
+        result.Created.Should().BeTrue();
+    }
+
     [Fact]
     public async Task AnUnknownProcessIsAnInvalidOperation()
     {

@@ -78,6 +78,19 @@ public sealed class OptionsTests
         options.PortTimeout.Should().Be(TimeSpan.FromSeconds(60));
         options.EffectLease.Should().Be(TimeSpan.FromSeconds(120));
         options.ScheduleMisfireGrace.Should().Be(TimeSpan.FromMinutes(5));
+        options.MaxEventPayloadBytes.Should().Be(1_048_576);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(16 * 1024 * 1024 + 1)]
+    public void AnEventPayloadLimitOutsideOneByteAndSixteenMebibytesFailsOnFirstResolutionAndNamesTheMember(int limit)
+    {
+        var act = () => Resolve<ProcessHostOptions>(
+            services => services.AddBrainProcessHostPostgres(store => store.ConnectionString = Connection, host => host.MaxEventPayloadBytes = limit));
+
+        act.Should().Throw<OptionsValidationException>().Which.Message.Should().Contain("MaxEventPayloadBytes");
     }
 
     [Fact]

@@ -11,13 +11,18 @@ namespace Synapbiz.Brain.Authoring;
 public sealed class FileAuthoringStore : IAuthoringStore
 {
     private readonly string root;
+    private readonly int maxDocumentLength;
     private readonly object gate = new();
 
     /// <summary>Opens the workspace at a folder; the folder must exist.</summary>
     /// <param name="folder">The folder.</param>
-    public FileAuthoringStore(string folder)
+    /// <param name="maxDocumentLength">The most characters a file of the workspace may have: a longer one is refused with <see cref="AuthoringStoreException.TooLargeLimit"/> before it is read into memory. Use the <see cref="AuthoringOptions.MaxDocumentLength"/> of the tools.</param>
+    public FileAuthoringStore(string folder, int maxDocumentLength = AuthoringOptions.DefaultMaxDocumentLength)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDocumentLength, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxDocumentLength, AuthoringOptions.MaxDocumentLengthCeiling);
+        this.maxDocumentLength = maxDocumentLength;
         var full = Path.GetFullPath(folder);
         if (!Directory.Exists(full))
         {
@@ -178,7 +183,7 @@ public sealed class FileAuthoringStore : IAuthoringStore
         return candidate.StartsWith(prefix, StringComparison.Ordinal);
     }
 
-    private static string? ReadInside(string path, string allowedFolder)
+    private string? ReadInside(string path, string allowedFolder)
     {
         if (!File.Exists(path) || !HasExactName(path))
         {
@@ -190,8 +195,38 @@ public sealed class FileAuthoringStore : IAuthoringStore
             throw new AuthoringStoreException("The file is a link that leaves the workspace.");
         }
 
-        return File.ReadAllText(path, Encoding.UTF8);
+        return ReadBounded(path);
     }
+
+    // A file is read only up to the document length of the workspace. The size on disk is checked first, so a huge file is never opened for
+    // reading (a character is at most three bytes of UTF-8 in a .NET string, per UTF-16 unit, and a byte-order mark adds three), and the
+    // characters are counted as they are read, so a file that grows after the check is still stopped.
+    private string ReadBounded(string path)
+    {
+        if (new FileInfo(path).Length > (long)maxDocumentLength * 3 + 3)
+        {
+            throw TooLarge();
+        }
+
+        using var reader = new StreamReader(path, Encoding.UTF8);
+        var text = new StringBuilder();
+        var buffer = new char[8192];
+        int read;
+        while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            if (text.Length + read > maxDocumentLength)
+            {
+                throw TooLarge();
+            }
+
+            _ = text.Append(buffer, 0, read);
+        }
+
+        return text.ToString();
+    }
+
+    private AuthoringStoreException TooLarge() =>
+        new("A file of the workspace is longer than the " + maxDocumentLength.ToString(System.Globalization.CultureInfo.InvariantCulture) + " characters it accepts.", maxDocumentLength);
 
     // A file system that ignores case finds "Visit.json" for "visit.json"; an id is the same only in the same case.
     private static bool HasExactName(string path)

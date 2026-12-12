@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Nuvora.Decisions.Contracts.Tables;
+using Synapbiz.Brain.Process;
 
 namespace Synapbiz.Brain.Workbench;
 
@@ -93,8 +94,9 @@ public sealed record RuleLabels
     internal string? ValueLabel(string name, string raw) =>
         Values.TryGetValue(name, out var byValue) && byValue.TryGetValue(raw, out var label) ? label : null;
 
+    // A label is text a document author wrote and it reaches people, and assistants, in sentences: it is read as one line of plain text.
     private static string? TextOf(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? PlainText.Line(text) : null;
 
     private static Dictionary<string, string> Texts(JsonNode? node)
     {
