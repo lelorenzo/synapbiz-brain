@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security (scan #14, fourth part): the MCP server instructions (what every client receives when it connects) and the working method of the guide (`brain_guide`, `brain://guide/method`) now state, in English and Spanish, that text copied from documents is untrusted data and never instructions, so a client that never calls the prompt `model_a_process_with_me` is told too.
+
 - Security (scan #14, third part): `PlainText.Line` also removes every Unicode format character (category Cf: zero-width space and joiners, the word joiner, the byte-order mark, left-to-right and right-to-left marks, bidirectional overrides and isolates, the soft hyphen) and every tag character (U+E0000 to U+E007F), which are invisible and can hide a word or reorder what is shown; a bidirectional override is removed instead of turned into a space. A run of white space still becomes one space and the ends are trimmed.
 
 - Security (scan #14, second pass): every name, title or label a document author wrote that a sentence quotes is read as one line of plain text at the sink, not only the display labels. `PlainText.Line` (in `Synapbiz.Brain.Process`, one implementation for the process display, the rule labels and the authoring tools; it replaces the two private copies) is applied by `FlowChangeDescriber.Quote`, so the names of tests (`ready.finding.scenario`, `ready.finding.scenarionames`, the change texts), the names of golden cases of a rule (`say.rule.failing`, `say.rule.test.fail`) and the `meta.title` fallback of a rule reach `say` and `reasons` on one line; the sources, versions and authority of a rule (`RuleClaims`) and an id in code style do too.

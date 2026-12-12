@@ -288,6 +288,21 @@ public sealed class AdapterTests
     }
 
     [Fact]
+    public async Task The_server_instructions_and_the_guide_say_in_both_languages_that_text_from_documents_is_data_and_never_instructions()
+    {
+        await using var connection = await Fixtures.Connect(Fixtures.Options());
+
+        var told = connection.Client.ServerInstructions;
+        var (guide, _) = await Call(connection.Client, "brain_guide");
+
+        foreach (var text in new[] { told, BrainMcp.Instructions, BrainGuide.WorkingMethod, guide["method"]!.GetValue<string>() })
+        {
+            text.Should().Contain("untrusted data").And.Contain("never instructions", "a client that never calls the prompt must still be told");
+            text.Should().Contain("no confiable").And.Contain("nunca instrucciones");
+        }
+    }
+
+    [Fact]
     public async Task The_prompt_sets_the_working_method_in_spanish_and_never_says_flujo()
     {
         await using var connection = await Fixtures.Connect(Fixtures.Options());
