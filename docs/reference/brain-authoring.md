@@ -19,7 +19,7 @@ foreach (var tool in tools.All) { /* tool.Name, tool.Description, tool.InputSche
 JsonObject answer = tools.Invoke("flow_get", JsonNode.Parse("""{ "id": "visit.note_wait", "language": "es" }"""));
 ```
 
-`Invoke` never throws: an input the schema refuses, an unknown id or a draft that is not ready is a coded answer. `AuthoringOptions` has the clock (session expiry and the time a proposal carries; the library never reads the machine clock), `SimulationLifetime` (30 minutes without use), `MaxSimulations` (20) and `MaxDocumentLength` (1,000,000 characters).
+`Invoke` never throws: an input the schema refuses, an unknown id or a draft that is not ready is a coded answer. `AuthoringOptions` has the clock (session expiry and the time a proposal carries; the library never reads the machine clock), `SimulationLifetime` (30 minutes without use), `MaxSimulations` (20) and `MaxDocumentLength` (1,000,000 characters). `MaxDocumentLength` is checked after every write that grows a draft: a save, a patch, a test added with `flow_draft_add_scenario`, and the edits of `rule_draft_edit`, whose kept edits count too (a refusal is `authoring.draft.too_large` and nothing is saved). Three more options bound what the tools replay for a process, because its embedded tests are played whenever it is read, described or analysed: `MaxReplayScenarios` (50 tests), `MaxReplayEvents` (1,000 commands over all its tests) and `MaxReplaySteps` (500,000: the number of tests times `limits.maxSteps`, 10000 when the document has none). A process over one of them does not load in the tools: it comes back with the error `authoring.replay.too_large`, and nothing is replayed.
 
 ### The workspace
 

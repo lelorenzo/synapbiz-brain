@@ -180,6 +180,7 @@ internal static partial class AuthoringText
         T(ErrorPrefix + "authoring.proposal.identity_mismatch", "The process of the proposal is not the one it names, or it is not the one it was made from.", "El proceso de la propuesta no es el que nombra, o no es aquel a partir del cual se hizo.");
         T(ErrorPrefix + "authoring.proposal.tests_failing", "A test of the process does not pass.", "Una prueba del proceso no pasa.");
         T(ErrorPrefix + "authoring.proposal.base_stale", "The approved process changed after the proposal was made.", "El proceso aprobado cambió después de hacer la propuesta.");
+        T(ErrorPrefix + "authoring.replay.too_large", "This process has more tests, or more steps in their commands, than the tools replay here, so it is not opened.", "Este proceso tiene más pruebas, o más pasos en sus comandos, de los que las herramientas repiten aquí, así que no se abre.");
         T(ErrorPrefix + "authoring.proposal.version_not_newer", "The version number must be greater than the current one; raise it and save again.", "El número de versión debe ser mayor que el actual; súbelo y guarda de nuevo.");
     }
 }

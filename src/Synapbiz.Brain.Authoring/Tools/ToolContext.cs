@@ -20,6 +20,18 @@ public sealed record AuthoringOptions
     /// <summary>The largest document text a tool accepts, in characters.</summary>
     public int MaxDocumentLength { get; init; } = 1_000_000;
 
+    /// <summary>The most embedded scenarios a process may have for its tests to be replayed; a document with more does not load in the tools.</summary>
+    public int MaxReplayScenarios { get; init; } = 50;
+
+    /// <summary>The most scenario commands (<c>events</c>), counted over all the scenarios of a process, that are replayed for it.</summary>
+    public int MaxReplayEvents { get; init; } = 1_000;
+
+    /// <summary>
+    /// The most steps a replay of all the scenarios of a process may enter, taken as the number of scenarios times the <c>limits.maxSteps</c>
+    /// of the document (10000 when it has none): the bound a scenario that loops would reach. A process over it does not load in the tools.
+    /// </summary>
+    public int MaxReplaySteps { get; init; } = 500_000;
+
     /// <summary>
     /// Where the tokens of simulation sessions come from: a function that returns a new unguessable text of at most 36 characters on every call.
     /// The library never uses <c>Random</c> or <c>Guid</c> itself; the MCP adapter supplies a cryptographic source. When null, tokens are the
@@ -102,13 +114,23 @@ internal sealed class ToolContext
         return new ProcessLoadContext(rules, ids);
     }
 
+    /// <summary>
+    /// Loads a process document. A document whose scenarios the tools would replay beyond the limits of the options does not load: it
+    /// comes back with <see cref="ReplayBudget.ErrorCode"/> as its one error, so that nothing replays it.
+    /// </summary>
+    internal BrainProcessLoadResult LoadFlow(string text, ProcessLoadContext loadContext)
+    {
+        var loaded = BrainProcessLoader.Load(text, loadContext);
+        return loaded.Process is not null && ReplayBudget.Exceeded(text, Options) is { } over ? new BrainProcessLoadResult(null, [over]) : loaded;
+    }
+
     internal IReadOnlyList<LoadedFlow> ApprovedFlows(AuthoringCatalog catalog)
     {
         var context = FlowContext(catalog);
         return [.. Store.ListApproved(DocumentKind.Flow).Select(id =>
         {
             var text = Store.ReadApproved(DocumentKind.Flow, id) ?? string.Empty;
-            var loaded = BrainProcessLoader.Load(text, context);
+            var loaded = LoadFlow(text, context);
             return new LoadedFlow(id, text, loaded.Process, loaded.Errors);
         })];
     }
@@ -121,7 +143,7 @@ internal sealed class ToolContext
             return null;
         }
 
-        var loaded = BrainProcessLoader.Load(text, FlowContext(catalog));
+        var loaded = LoadFlow(text, FlowContext(catalog));
         return new LoadedFlow(id, text, loaded.Process, loaded.Errors);
     }
 

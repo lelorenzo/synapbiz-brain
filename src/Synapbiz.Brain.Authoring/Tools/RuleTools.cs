@@ -278,7 +278,13 @@ internal static class RuleTools
             return Results.Refuse(locale, "rule.edit_failed", [("what", PersonWords.Error(locale, error.Code, PathWords.Describe(error.Path, AuthoringJson.TryObject(approved.Text), locale)))], "An edit could not be applied (" + error.Code + " at " + error.Path + "): " + error.Message + (FixHints.For(error.Code) is { } hint ? " " + hint : string.Empty), new JsonObject { ["failedAt"] = error.Path, ["failedCode"] = error.Code, ["detail"] = error.Message });
         }
 
-        var draft = new StoredDraft(text, new DraftBase(id, baseRule.Version, AuthoringJson.Hash(DocumentKind.Rule, approved.Text)), [], AuthoringJson.CompactText(combined));
+        var editsText = AuthoringJson.CompactText(combined);
+        if (text.Length > context.Options.MaxDocumentLength || editsText.Length > context.Options.MaxDocumentLength)
+        {
+            return Results.Refuse(locale, "draft.too_large", [("max", AuthoringText.Number(context.Options.MaxDocumentLength))], "The draft with these edits, or the edits kept for it, are longer than this workspace accepts. Nothing was saved; use `reset` to start the edits again, or make them smaller.");
+        }
+
+        var draft = new StoredDraft(text, new DraftBase(id, baseRule.Version, AuthoringJson.Hash(DocumentKind.Rule, approved.Text)), [], editsText);
         context.Store.WriteDraft(DocumentKind.Rule, id, draft);
         var analysis = RuleAnalyzer.Analyze(context, catalog, id, draft, locale);
         return Results.Ok(analysis.Say, analysis.Data);

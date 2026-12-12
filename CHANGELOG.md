@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security (scan #17): `MaxDocumentLength` is enforced after a test is added to a draft process and after the edits of a rule draft (the kept edits count); `AuthoringOptions` gains `MaxReplayScenarios` (50), `MaxReplayEvents` (1000) and `MaxReplaySteps` (500000), and a process over them does not load in the tools (`authoring.replay.too_large`), so no embedded test of it is replayed. The format `brain.process@1` is unchanged.
+
 - Security (scan #18, first part): `ProcessHostOptions.MaxEventPayloadBytes` (default 1 MiB, 1 to 16 MiB) bounds the UTF-8 size of an event payload; `PublishEventAsync` refuses a longer one with an `ArgumentException` before it is parsed, protected or stored. The fan-out of one event and the number of events a case buffers are not bounded yet (see the scan notes).
 
 - Security (scan #19): `IProcessEngine.StartAsync` refuses a business key that starts with `@` (after white space) with an `ArgumentException`; the prefix is reserved for the keys the host makes for a schedule occurrence (`@schedule/...`), so a caller can no longer hold an occurrence's key before the schedule fires.

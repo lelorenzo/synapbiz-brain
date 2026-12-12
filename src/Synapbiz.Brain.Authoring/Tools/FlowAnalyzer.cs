@@ -26,7 +26,7 @@ internal static class FlowAnalyzer
     {
         var document = AuthoringJson.TryObject(draft.Text);
         var loadContext = context.FlowContext(catalog, id);
-        var loaded = BrainProcessLoader.Load(draft.Text, loadContext);
+        var loaded = context.LoadFlow(draft.Text, loadContext);
         var process = loaded.Process;
         var problems = document is null ? [] : CatalogCheck.Draft(catalog, document);
         var report = process is null ? null : FlowScenarioReport.Of(process, locale);
