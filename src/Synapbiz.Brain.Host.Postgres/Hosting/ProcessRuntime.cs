@@ -103,7 +103,9 @@ internal sealed class ProcessRuntime
     /// <summary>
     /// Steps 4 and 5 of the transaction shape: run <c>Advance</c> and, when it applied, write the outcome. <paramref name="whenApplied"/>
     /// runs first when the trigger applied, so that a row the trigger consumed (a task) is closed before the work of a finished
-    /// instance is cleared.
+    /// instance is cleared. <paramref name="refuse"/>, when given, is asked about an applied result before anything is written: a code
+    /// means the host refuses it, and the result then comes back Rejected with that code, without requests or history, and
+    /// <paramref name="whenApplied"/> and the write are skipped.
     /// </summary>
     internal async Task<AdvanceResult> AdvanceAsync(
         IProcessSession session,
@@ -113,11 +115,18 @@ internal sealed class ProcessRuntime
         ProcessTrigger trigger,
         ProcessClock clock,
         CancellationToken cancellationToken,
-        Func<Task>? whenApplied = null)
+        Func<Task>? whenApplied = null,
+        Func<AdvanceResult, string?>? refuse = null)
     {
         var result = process.Advance(state, trigger, clock);
         if (result.Disposition == AdvanceDisposition.Applied)
         {
+            var refusal = refuse?.Invoke(result);
+            if (refusal is not null)
+            {
+                return result with { Disposition = AdvanceDisposition.Rejected, Code = refusal, Requests = [], History = [] };
+            }
+
             if (whenApplied is not null)
             {
                 await whenApplied().ConfigureAwait(false);

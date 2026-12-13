@@ -41,6 +41,10 @@ services.AddBrainProcessHostPostgres(
         host.MaxEventPayloadBytes = 1_048_576;                // longest event payload PublishEventAsync accepts, in UTF-8 bytes, 1..16777216
         host.MaxInputBytes = 1_048_576;                       // longest start input, activation input and task data, in UTF-8 bytes, 1..16777216
         host.MaxEventKeyLength = 256;                         // longest event name and correlation, in characters, 1..1024
+        host.MaxEventFanOut = 1000;                           // most instances one event may reach, 1..100000; over it the publish throws and writes nothing
+        host.MaxPendingInboxPerInstance = 256;                // most pending event rows of one instance; a full instance is skipped by PublishEventAsync, 1..100000
+        host.MaxBufferedEventsPerInstance = 64;               // most events one instance buffers in its state, 1..10000; over it the row is Rejected with host.inbox.full
+        host.MaxBufferedEventBytesPerInstance = 1_048_576;    // most UTF-8 bytes of the buffered events of one instance, 1..16777216; same code
     });
 ```
 
@@ -91,7 +95,8 @@ var engine = provider.GetRequiredService<IProcessEngine>();
 var started = await engine.StartAsync(new StartRequest("t-1", "previsit.outreach", "case-1", "{\"case_ref\":\"c-1\"}"));
 
 // An event is de-duplicated by its id. It reaches every instance that waits for the name (and the correlation),
-// or the one named in InstanceId, which buffers it when its definition lists the event under `accepts`.
+// or the one named in InstanceId, which buffers it when its definition lists the event under `accepts` (an event for an
+// exact instance is not checked against its current wait; MaxPendingInboxPerInstance and the two buffer limits bound what it can buffer).
 var published = await engine.PublishEventAsync(new ProcessEvent("t-1", "e-1", "form_submitted", "c-1", "{}"));
 // published.Status: Queued, Duplicate or NoTarget. The event id is consumed by any answer, NoTarget included:
 // publishing the same id again is a Duplicate, so a caller that wants to retry a NoTarget uses a new id.

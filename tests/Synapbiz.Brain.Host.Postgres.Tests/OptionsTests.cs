@@ -79,6 +79,70 @@ public sealed class OptionsTests
         options.EffectLease.Should().Be(TimeSpan.FromSeconds(120));
         options.ScheduleMisfireGrace.Should().Be(TimeSpan.FromMinutes(5));
         options.MaxEventPayloadBytes.Should().Be(1_048_576);
+        options.MaxEventFanOut.Should().Be(1000);
+        options.MaxPendingInboxPerInstance.Should().Be(256);
+        options.MaxBufferedEventsPerInstance.Should().Be(64);
+        options.MaxBufferedEventBytesPerInstance.Should().Be(1_048_576);
+    }
+
+    [Theory]
+    [InlineData("MaxEventFanOut", 0)]
+    [InlineData("MaxEventFanOut", -1)]
+    [InlineData("MaxEventFanOut", 100_001)]
+    [InlineData("MaxPendingInboxPerInstance", 0)]
+    [InlineData("MaxPendingInboxPerInstance", -1)]
+    [InlineData("MaxPendingInboxPerInstance", 100_001)]
+    [InlineData("MaxBufferedEventsPerInstance", 0)]
+    [InlineData("MaxBufferedEventsPerInstance", -1)]
+    [InlineData("MaxBufferedEventsPerInstance", 10_001)]
+    [InlineData("MaxBufferedEventBytesPerInstance", 0)]
+    [InlineData("MaxBufferedEventBytesPerInstance", -1)]
+    [InlineData("MaxBufferedEventBytesPerInstance", 16 * 1024 * 1024 + 1)]
+    public void AnEventFanOutOrInboxLimitOutsideItsRangeFailsOnFirstResolutionAndNamesTheMember(string member, int value)
+    {
+        var act = () => Resolve<ProcessHostOptions>(
+            services => services.AddBrainProcessHostPostgres(
+                store => store.ConnectionString = Connection,
+                host =>
+                {
+                    switch (member)
+                    {
+                        case "MaxEventFanOut": host.MaxEventFanOut = value; break;
+                        case "MaxPendingInboxPerInstance": host.MaxPendingInboxPerInstance = value; break;
+                        case "MaxBufferedEventsPerInstance": host.MaxBufferedEventsPerInstance = value; break;
+                        default: host.MaxBufferedEventBytesPerInstance = value; break;
+                    }
+                }));
+
+        act.Should().Throw<OptionsValidationException>().Which.Message.Should().Contain(member);
+    }
+
+    [Fact]
+    public void TheBoundariesOfTheEventFanOutAndInboxLimitsAreAccepted()
+    {
+        var low = Resolve<ProcessHostOptions>(
+            services => services.AddBrainProcessHostPostgres(
+                store => store.ConnectionString = Connection,
+                host =>
+                {
+                    host.MaxEventFanOut = 1;
+                    host.MaxPendingInboxPerInstance = 1;
+                    host.MaxBufferedEventsPerInstance = 1;
+                    host.MaxBufferedEventBytesPerInstance = 1;
+                }));
+        var high = Resolve<ProcessHostOptions>(
+            services => services.AddBrainProcessHostPostgres(
+                store => store.ConnectionString = Connection,
+                host =>
+                {
+                    host.MaxEventFanOut = 100_000;
+                    host.MaxPendingInboxPerInstance = 100_000;
+                    host.MaxBufferedEventsPerInstance = 10_000;
+                    host.MaxBufferedEventBytesPerInstance = 16 * 1024 * 1024;
+                }));
+
+        low.MaxEventFanOut.Should().Be(1);
+        high.MaxBufferedEventBytesPerInstance.Should().Be(16_777_216);
     }
 
     [Theory]

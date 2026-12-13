@@ -49,6 +49,7 @@ public sealed class StoreLockTests
 
         unguarded.Should().Equal(
             "AppendInboxAsync",
+            "CountPendingInboxAsync",
             "FirstPendingInboxAsync",
             "GetEffectAsync",
             "GetInboxAsync",

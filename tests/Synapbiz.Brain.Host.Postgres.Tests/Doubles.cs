@@ -270,7 +270,8 @@ internal sealed class HookedSession : IProcessSession
     public Task AppendInboxAsync(InstanceKey target, InboxKind kind, string protectedPayload, DateTimeOffset now, CancellationToken cancellationToken) => inner.AppendInboxAsync(target, kind, protectedPayload, now, cancellationToken);
     public Task<IReadOnlyList<string>> ListLiveChildrenAsync(InstanceKey parent, CancellationToken cancellationToken) => inner.ListLiveChildrenAsync(parent, cancellationToken);
     public Task<bool> TryInsertEventAsync(string tenantId, string eventId, string name, DateTimeOffset now, CancellationToken cancellationToken) => inner.TryInsertEventAsync(tenantId, eventId, name, now, cancellationToken);
-    public Task<IReadOnlyList<WaitCandidate>> FindWaitingInstancesAsync(string tenantId, string eventName, string? correlation, CancellationToken cancellationToken) => inner.FindWaitingInstancesAsync(tenantId, eventName, correlation, cancellationToken);
+    public Task<IReadOnlyList<WaitCandidate>> FindWaitingInstancesAsync(string tenantId, string eventName, string? correlation, int limit, CancellationToken cancellationToken) => inner.FindWaitingInstancesAsync(tenantId, eventName, correlation, limit, cancellationToken);
+    public Task<int> CountPendingInboxAsync(InstanceKey key, CancellationToken cancellationToken) => inner.CountPendingInboxAsync(key, cancellationToken);
     public Task LockActivationAsync(ActivationKey key, CancellationToken cancellationToken) => inner.LockActivationAsync(key, cancellationToken);
     public Task<ActivationRecord?> GetActivationAsync(ActivationKey key, CancellationToken cancellationToken) => inner.GetActivationAsync(key, cancellationToken);
     public Task SaveActivationAsync(ActivationKey key, ActivationRecord activation, CancellationToken cancellationToken) => inner.SaveActivationAsync(key, activation, cancellationToken);

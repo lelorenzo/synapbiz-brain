@@ -70,4 +70,7 @@ internal static partial class HostLog
 
     [LoggerMessage(EventId = 21, Level = LogLevel.Warning, Message = "process.effect.orphaned: tenant {TenantId} instance {InstanceId} effect {EffectId} came back after its instance or its effect row was purged; the result is dropped")]
     internal static partial void EffectOrphaned(ILogger logger, string tenantId, string instanceId, string effectId);
+
+    [LoggerMessage(EventId = 22, Level = LogLevel.Warning, Message = "process.event.dropped_inbox_full: tenant {TenantId} instance {InstanceId} already holds its limit of pending inbox rows; the event {EventName} is not queued for it")]
+    internal static partial void EventDroppedInboxFull(ILogger logger, string tenantId, string instanceId, string eventName);
 }
