@@ -316,7 +316,10 @@ public sealed class FileAuthoringStore : IAuthoringStore
                     throw new AuthoringStoreException("A file stands where a folder of the workspace should be.");
                 }
 
-                _ = Directory.CreateDirectory(folder);
+                // On Unix the folder is made owner-only, whatever the umask: a group-writable folder would fail the trust check on its next use.
+                _ = OperatingSystem.IsWindows()
+                    ? Directory.CreateDirectory(folder)
+                    : Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
 
             RequirePlainFolder(folder);

@@ -66,6 +66,24 @@ public sealed class WorkspaceTrustTests : IDisposable
         Opens(workspace).Should().NotThrow();
     }
 
+    [Fact]
+    public void Folders_the_store_creates_are_private_whatever_the_umask_so_the_next_use_still_opens()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var (_, workspace) = Tree();
+        var store = new FileAuthoringStore(workspace);
+        store.WriteDraft(DocumentKind.Flow, "x", new StoredDraft(NoteWait, null, []));
+        store.WriteProposal("p", "{}");
+
+        File.GetUnixFileMode(Path.Combine(workspace, "drafts")).Should().Be(Private);
+        File.GetUnixFileMode(Path.Combine(workspace, "proposals")).Should().Be(Private);
+        ((Action)(() => store.WriteDraft(DocumentKind.Flow, "y", new StoredDraft(NoteWait, null, [])))).Should().NotThrow();
+    }
+
     [Theory]
     [InlineData(UnixFileMode.GroupWrite)]
     [InlineData(UnixFileMode.OtherWrite)]
