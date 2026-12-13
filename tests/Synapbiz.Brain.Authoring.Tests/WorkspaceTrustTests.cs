@@ -66,6 +66,28 @@ public sealed class WorkspaceTrustTests : IDisposable
         Opens(workspace).Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData("flows", DocumentKind.Flow)]
+    [InlineData("rules", DocumentKind.Rule)]
+    public void An_approved_folder_another_account_can_write_is_refused_for_listing_and_reading(string folder, DocumentKind kind)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var (_, workspace) = Tree();
+        var approved = Path.Combine(workspace, folder);
+        _ = Directory.CreateDirectory(approved, Private);
+        File.WriteAllText(Path.Combine(approved, "x.json"), "{}");
+        var store = new FileAuthoringStore(workspace);
+        store.ReadApproved(kind, "x").Should().Be("{}");
+        File.SetUnixFileMode(approved, Everything);
+
+        ((Action)(() => store.ListApproved(kind))).Should().Throw<AuthoringStoreException>().Which.Message.Should().StartWith(Prefix);
+        ((Action)(() => store.ReadApproved(kind, "x"))).Should().Throw<AuthoringStoreException>().Which.Message.Should().StartWith(Prefix);
+    }
+
     [Fact]
     public void Folders_the_store_creates_are_private_whatever_the_umask_so_the_next_use_still_opens()
     {

@@ -34,13 +34,24 @@ public sealed class FileAuthoringStore : IAuthoringStore
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> ListApproved(DocumentKind kind) => Ids(Path.Combine(root, ApprovedFolder(kind)), ".json", exclude: null, readRoot: root);
+    public IReadOnlyList<string> ListApproved(DocumentKind kind)
+    {
+        lock (gate)
+        {
+            RequirePlainChain(ApprovedFolder(kind));
+            return Ids(Path.Combine(root, ApprovedFolder(kind)), ".json", exclude: null, readRoot: root);
+        }
+    }
 
     /// <inheritdoc />
     public string? ReadApproved(DocumentKind kind, string id)
     {
         StoreIds.Require(id, nameof(id));
-        return ReadInside(Path.Combine(root, ApprovedFolder(kind), id + ".json"), root);
+        lock (gate)
+        {
+            RequirePlainChain(ApprovedFolder(kind));
+            return ReadInside(Path.Combine(root, ApprovedFolder(kind), id + ".json"), root);
+        }
     }
 
     /// <inheritdoc />
