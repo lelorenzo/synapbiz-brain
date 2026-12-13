@@ -11,6 +11,7 @@
     <Compile Include="../Scenarios/*.cs" LinkBase="Scenarios" />
     <!-- This repository's contract reader, compiled against the source repository's decision contracts to build the kind descriptor. -->
     <Compile Include="../../../src/Synapbiz.Brain.Spec/BrainContract.cs" LinkBase="Spec" />
+    <Compile Include="../../../src/Synapbiz.Brain.Spec/SoundJson.cs" LinkBase="Spec" />
   </ItemGroup>
 
   <!-- The source repository's projects, compiled from a checkout named by NUVORA_ROOT. -->
