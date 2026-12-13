@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
@@ -96,7 +97,15 @@ internal sealed class ProcessEngine : IProcessEngine
 
             IReadOnlyList<WaitCandidate> targets = processEvent.InstanceId is not null
                 ? [new WaitCandidate(processEvent.InstanceId, true)]
-                : await session.FindWaitingInstancesAsync(tenant, processEvent.Name, processEvent.Correlation, cancellationToken).ConfigureAwait(false);
+                : await session.FindWaitingInstancesAsync(tenant, processEvent.Name, processEvent.Correlation, options.MaxEventFanOut + 1, cancellationToken).ConfigureAwait(false);
+
+            if (targets.Count > options.MaxEventFanOut)
+            {
+                // Nothing has been appended yet: leaving the session without a commit rolls back the event id row and the queued starts too.
+                throw new ArgumentException(
+                    "The event reaches more than " + options.MaxEventFanOut.ToString(CultureInfo.InvariantCulture) + " waiting instances; narrow it with a correlation or raise ProcessHostOptions.MaxEventFanOut.",
+                    nameof(processEvent));
+            }
 
             var queued = 0;
             var payload = runtime.Protect(tenant, InboxPayloads.Event(processEvent.Name, processEvent.Correlation, processEvent.PayloadJson));
@@ -108,6 +117,13 @@ internal sealed class ProcessEngine : IProcessEngine
                 var instance = await session.LockInstanceAsync(key, false, cancellationToken).ConfigureAwait(false);
                 if (instance is null || (!target.Exact && !WaitTakesTheEvent(instance, processEvent)))
                 {
+                    continue;
+                }
+
+                // A durable bound on what one instance can have waiting for the pump, the exact-instance path included.
+                if (await session.CountPendingInboxAsync(key, cancellationToken).ConfigureAwait(false) >= options.MaxPendingInboxPerInstance)
+                {
+                    HostLog.EventDroppedInboxFull(runtime.Logger, tenant, target.InstanceId, processEvent.Name);
                     continue;
                 }
 

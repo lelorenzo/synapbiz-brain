@@ -170,6 +170,9 @@ internal interface IProcessSession : IAsyncDisposable
     /// </summary>
     Task AppendInboxAsync(InstanceKey target, InboxKind kind, string protectedPayload, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>The number of inbox rows of an instance that are still pending. A read; the caller holds the lock of the instance.</summary>
+    Task<int> CountPendingInboxAsync(InstanceKey key, CancellationToken cancellationToken);
+
     /// <summary>The ids of the children of an instance that are not completed or cancelled.</summary>
     Task<IReadOnlyList<string>> ListLiveChildrenAsync(InstanceKey parent, CancellationToken cancellationToken);
 
@@ -179,9 +182,9 @@ internal interface IProcessSession : IAsyncDisposable
     /// <summary>
     /// The instances that wait for an event, in id order: those whose wait has no correlation or a correlation equal to the given
     /// one without regard to case. Each is marked exact or not, so that the caller can ask the interpreter about the ones that matched
-    /// only by case.
+    /// only by case. At most <paramref name="limit"/> instances come back, the first in id order.
     /// </summary>
-    Task<IReadOnlyList<WaitCandidate>> FindWaitingInstancesAsync(string tenantId, string eventName, string? correlation, CancellationToken cancellationToken);
+    Task<IReadOnlyList<WaitCandidate>> FindWaitingInstancesAsync(string tenantId, string eventName, string? correlation, int limit, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes the transaction-scoped lock that serialises activations and deactivations of one process of one tenant. It touches no

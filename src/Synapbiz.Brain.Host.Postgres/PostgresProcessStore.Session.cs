@@ -420,6 +420,18 @@ internal sealed partial class PostgresProcessStore
                 cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task<int> CountPendingInboxAsync(InstanceKey key, CancellationToken cancellationToken)
+        {
+            var rows = await QueryAsync(
+                connection,
+                transaction,
+                owner.Bake("select count(*) from {inbox} where tenant_id = @t and instance_id = @i and status = 1"),
+                [Text("t", key.TenantId), Text("i", key.InstanceId)],
+                reader => Convert.ToInt32(reader.GetInt64(0)),
+                cancellationToken).ConfigureAwait(false);
+            return rows[0];
+        }
+
         public async Task<IReadOnlyList<string>> ListLiveChildrenAsync(InstanceKey parent, CancellationToken cancellationToken) =>
             await QueryAsync(
                 connection,
@@ -440,12 +452,12 @@ internal sealed partial class PostgresProcessStore
             return count > 0;
         }
 
-        public async Task<IReadOnlyList<WaitCandidate>> FindWaitingInstancesAsync(string tenantId, string eventName, string? correlation, CancellationToken cancellationToken) =>
+        public async Task<IReadOnlyList<WaitCandidate>> FindWaitingInstancesAsync(string tenantId, string eventName, string? correlation, int limit, CancellationToken cancellationToken) =>
             await QueryAsync(
                 connection,
                 transaction,
-                owner.Bake("select instance_id, bool_or(correlation is null or correlation = @c) from {wait} where tenant_id = @t and event = @e and (correlation is null or lower(correlation) = lower(@c)) group by instance_id order by instance_id"),
-                [Text("t", tenantId), Text("e", eventName), Text("c", correlation)],
+                owner.Bake("select instance_id, bool_or(correlation is null or correlation = @c) from {wait} where tenant_id = @t and event = @e and (correlation is null or lower(correlation) = lower(@c)) group by instance_id order by instance_id limit @n"),
+                [Text("t", tenantId), Text("e", eventName), Text("c", correlation), Int("n", limit)],
                 reader => new WaitCandidate(reader.GetString(0), reader.GetBoolean(1)),
                 cancellationToken).ConfigureAwait(false);
 

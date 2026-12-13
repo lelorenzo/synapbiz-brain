@@ -102,6 +102,10 @@ internal static class CaseProcessesRegistration
 | `MaxEventPayloadBytes` | 1 MiB | The longest event payload `PublishEventAsync` accepts, in UTF-8 bytes (1 to 16 MiB); a longer one is refused with an `ArgumentException` before it is parsed, protected or stored |
 | `MaxInputBytes` | 1 MiB | The longest `StartRequest.InputJson`, `ProcessActivation.InputJson` and `dataJson` of `CompleteTaskAsync` the engine accepts, in UTF-8 bytes (1 to 16 MiB); a longer one is refused with an `ArgumentException` before it is parsed, protected or stored |
 | `MaxEventKeyLength` | 256 | The longest `ProcessEvent.Name` and `ProcessEvent.Correlation`, in characters (1 to 1024); a longer one is refused with an `ArgumentException` before anything is stored |
+| `MaxEventFanOut` | 1000 | The most instances one event may reach through their waits (1 to 100000); an event that reaches more is refused with an `ArgumentException` and nothing is written, not even its event id. An event for one instance (`InstanceId`) is not subject to it |
+| `MaxPendingInboxPerInstance` | 256 | The most pending event rows one instance may have waiting for the pump (1 to 100000); `PublishEventAsync` skips an instance that holds that many (not queued, not counted, logged as `process.event.dropped_inbox_full`), the exact-instance path included |
+| `MaxBufferedEventsPerInstance` | 64 | The most events an instance may hold in the buffer of its state (1 to 10000); the event over it ends its inbox row `Rejected` with `host.inbox.full` and the state is unchanged |
+| `MaxBufferedEventBytesPerInstance` | 1 MiB | The most UTF-8 bytes (name, correlation and payload text of each) the buffered events of one instance may hold (1 to 16 MiB); over it, the same `host.inbox.full` |
 
 `PostgresProcessStoreOptions.Schema` is the schema that holds the tables (`^[a-z_][a-z0-9_]{0,62}$`, default `brain`). Time comes from the registered `TimeProvider` (the system clock by default); the host never reads another clock.
 

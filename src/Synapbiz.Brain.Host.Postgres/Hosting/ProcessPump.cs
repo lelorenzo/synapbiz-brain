@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Synapbiz.Brain.Process;
@@ -12,6 +13,7 @@ namespace Synapbiz.Brain.Process.Hosting;
 internal sealed class ProcessPump : IProcessPump
 {
     private const string OutcomeUnknown = "process.effect.outcome_unknown";
+    private const string InboxFull = "host.inbox.full";
 
     private readonly IProcessStore store;
     private readonly ProcessRuntime runtime;
@@ -286,9 +288,43 @@ internal sealed class ProcessPump : IProcessPump
         }
 
         var trigger = InboxPayloads.ToTrigger(row.Kind, runtime.Unprotect(instance.TenantId, row.ProtectedPayload));
-        var result = await runtime.AdvanceAsync(session, instance, process, state, trigger, clock, cancellationToken).ConfigureAwait(false);
+        var result = await runtime.AdvanceAsync(
+            session,
+            instance,
+            process,
+            state,
+            trigger,
+            clock,
+            cancellationToken,
+            refuse: trigger is EventReceived ? applied => RefuseBufferGrowth(state, applied) : null).ConfigureAwait(false);
         await CloseInboxAsync(session, instance, row, result, cancellationToken).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>
+    /// The code that refuses an event the interpreter would only buffer when the buffer of the instance would then be over the count
+    /// or the byte limit; null for anything else. Only a buffer that grew is judged, so taking events out of it is never refused.
+    /// </summary>
+    private string? RefuseBufferGrowth(ProcessState before, AdvanceResult applied)
+    {
+        var buffer = applied.State.Inbox;
+        if (buffer.Count <= before.Inbox.Count)
+        {
+            return null;
+        }
+
+        if (buffer.Count > options.MaxBufferedEventsPerInstance)
+        {
+            return InboxFull;
+        }
+
+        long bytes = 0;
+        foreach (var buffered in buffer)
+        {
+            bytes += Encoding.UTF8.GetByteCount(buffered.Name) + Encoding.UTF8.GetByteCount(buffered.Correlation ?? "") + Encoding.UTF8.GetByteCount(buffered.PayloadJson);
+        }
+
+        return bytes > options.MaxBufferedEventBytesPerInstance ? InboxFull : null;
     }
 
     private async Task<bool> ApplyStartAsync(IProcessSession session, InstanceRecord instance, InboxRecord row, ProcessState? state, ProcessClock clock, CancellationToken cancellationToken)

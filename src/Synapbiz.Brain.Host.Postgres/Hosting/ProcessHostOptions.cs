@@ -54,6 +54,34 @@ public sealed class ProcessHostOptions
     /// accepts, in characters, from 1 to 1024; default 256. A longer one is refused with an <see cref="ArgumentException"/> before anything is stored.
     /// </summary>
     public int MaxEventKeyLength { get; set; } = 256;
+
+    /// <summary>
+    /// The most instances one event may reach through their waits, from 1 to 100000; default 1000. An event that reaches more is refused
+    /// with an <see cref="ArgumentException"/> before anything is written (not even its event id), so the publisher can narrow it with a
+    /// correlation or the operator can raise the limit. It does not apply to an event for one instance (<see cref="ProcessEvent.InstanceId"/>).
+    /// </summary>
+    public int MaxEventFanOut { get; set; } = 1000;
+
+    /// <summary>
+    /// The most event rows that may wait in the inbox of one instance to be applied by the pump, from 1 to 100000; default 256. When an
+    /// instance already holds that many, <see cref="IProcessEngine.PublishEventAsync"/> skips it (it is not queued and not counted) and logs
+    /// <c>process.event.dropped_inbox_full</c> with ids only. It applies to events only: the rows the host writes itself are never refused.
+    /// </summary>
+    public int MaxPendingInboxPerInstance { get; set; } = 256;
+
+    /// <summary>
+    /// The most events one instance may hold in the buffer of its state (events that arrived while no step waited for them and that the
+    /// definition accepts), from 1 to 10000; default 64. The event that would take the buffer over the limit, or over
+    /// <see cref="MaxBufferedEventBytesPerInstance"/>, is not buffered: its inbox row ends Rejected with the code <c>host.inbox.full</c>
+    /// and the state is unchanged. Taking a buffered event out is never refused.
+    /// </summary>
+    public int MaxBufferedEventsPerInstance { get; set; } = 64;
+
+    /// <summary>
+    /// The most UTF-8 bytes the buffered events of one instance may hold together (the name, the correlation and the payload text of each),
+    /// from 1 to 16 MiB (16777216); default 1 MiB (1048576). See <see cref="MaxBufferedEventsPerInstance"/> for what happens to an event over it.
+    /// </summary>
+    public int MaxBufferedEventBytesPerInstance { get; set; } = 1_048_576;
 }
 
 /// <summary>Validates <see cref="ProcessHostOptions"/> when they are first resolved.</summary>
@@ -111,6 +139,26 @@ internal sealed class ProcessHostOptionsValidator : IValidateOptions<ProcessHost
         if (options.MaxEventKeyLength is < 1 or > 1024)
         {
             failures.Add("ProcessHostOptions.MaxEventKeyLength must be between 1 and 1024.");
+        }
+
+        if (options.MaxEventFanOut is < 1 or > 100_000)
+        {
+            failures.Add("ProcessHostOptions.MaxEventFanOut must be between 1 and 100000.");
+        }
+
+        if (options.MaxPendingInboxPerInstance is < 1 or > 100_000)
+        {
+            failures.Add("ProcessHostOptions.MaxPendingInboxPerInstance must be between 1 and 100000.");
+        }
+
+        if (options.MaxBufferedEventsPerInstance is < 1 or > 10_000)
+        {
+            failures.Add("ProcessHostOptions.MaxBufferedEventsPerInstance must be between 1 and 10000.");
+        }
+
+        if (options.MaxBufferedEventBytesPerInstance is < 1 or > 16 * 1024 * 1024)
+        {
+            failures.Add("ProcessHostOptions.MaxBufferedEventBytesPerInstance must be between 1 and 16777216.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

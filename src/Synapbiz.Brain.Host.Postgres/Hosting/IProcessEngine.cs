@@ -24,11 +24,12 @@ public interface IProcessEngine
     /// Publishes an external event. The event is de-duplicated by its id, routed to the instances that wait for it and applied
     /// later by the pump. Every event trigger of the tenant for that event name (see <see cref="ActivateAsync"/>) also queues the
     /// start of an instance, whose business key is read from the payload; an instance that already has that business key is left
-    /// alone.
+    /// alone. An instance that already holds <see cref="ProcessHostOptions.MaxPendingInboxPerInstance"/> pending rows is skipped.
     /// </summary>
     /// <param name="processEvent">The event.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     /// <returns>Whether the event was queued, was a duplicate or had no target, and for how many instances it was queued or started.</returns>
+    /// <exception cref="ArgumentException">An argument is invalid, or the event reaches more than <see cref="ProcessHostOptions.MaxEventFanOut"/> waiting instances; nothing is written then.</exception>
     Task<PublishResult> PublishEventAsync(ProcessEvent processEvent, CancellationToken cancellationToken = default);
 
     /// <summary>Completes an open human task with one of its outcomes.</summary>
@@ -223,7 +224,13 @@ public sealed record ActivationResult(long ProcessVersion, bool Changed);
 /// <param name="Name">The event name.</param>
 /// <param name="Correlation">The correlation value, if the event has one.</param>
 /// <param name="PayloadJson">The payload as the text of a JSON object.</param>
-/// <param name="InstanceId">The instance the event is for; null routes it to every instance that waits for it.</param>
+/// <param name="InstanceId">
+/// The instance the event is for; null routes it to every instance that waits for it. An event for one instance is not checked against
+/// the wait the instance has now: the interpreter buffers it when the definition lists the event under <c>accepts</c>. That bypass is
+/// bounded by <see cref="ProcessHostOptions.MaxPendingInboxPerInstance"/> (pending rows), <see cref="ProcessHostOptions.MaxBufferedEventsPerInstance"/>
+/// and <see cref="ProcessHostOptions.MaxBufferedEventBytesPerInstance"/> (what the instance buffers), and not by
+/// <see cref="ProcessHostOptions.MaxEventFanOut"/>.
+/// </param>
 public sealed record ProcessEvent(string TenantId, string EventId, string Name, string? Correlation, string PayloadJson, string? InstanceId = null);
 
 /// <summary>What publishing an event did.</summary>
