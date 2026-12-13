@@ -7,7 +7,7 @@ internal static class Guard
 {
     internal const int MaxIdLength = 200;
 
-    /// <summary>A tenant id, process id, business key, event id or task id: non-empty, at most 200 characters.</summary>
+    /// <summary>A tenant id, process id, business key, event id or task id: non-empty, at most 200 characters, with no control character and no unpaired surrogate.</summary>
     internal static void Id(string? value, string name)
     {
         if (value is null)
@@ -19,6 +19,42 @@ internal static class Guard
         {
             throw new ArgumentException("The value must have between 1 and " + MaxIdLength + " characters.", name);
         }
+
+        NoControl(value, name);
+    }
+
+    /// <summary>A text that is null or holds no control character and no unpaired surrogate.</summary>
+    internal static void NoControl(string? value, string name)
+    {
+        if (value is not null && HasControlOrBrokenSurrogate(value))
+        {
+            throw new ArgumentException("The value must not contain control characters or unpaired surrogates.", name);
+        }
+    }
+
+    // Control characters (C0, DEL and C1), the line and paragraph separators and unpaired surrogates can forge or hide a line in a
+    // rendered log, so they are refused wherever an identifier or an event key is accepted.
+    private static bool HasControlOrBrokenSurrogate(string value)
+    {
+        var afterHigh = false;
+        foreach (var c in value)
+        {
+            if (char.IsControl(c) || c == '\u2028' || c == '\u2029')
+            {
+                return true;
+            }
+
+            var low = char.IsLowSurrogate(c);
+            if (afterHigh != low)
+            {
+                // A high surrogate must be followed by a low one, and a low one must follow a high one.
+                return true;
+            }
+
+            afterHigh = char.IsHighSurrogate(c);
+        }
+
+        return afterHigh;
     }
 
     /// <summary>
