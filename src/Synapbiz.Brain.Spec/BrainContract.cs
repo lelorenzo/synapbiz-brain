@@ -177,6 +177,14 @@ public sealed class BrainContract
                 error);
         }
 
+        if (!SoundJson.IsSound(json))
+        {
+            throw new DecisionEngineException(
+                Malformed,
+                "$: the contract is not valid JSON: duplicate member names or an unreadable string.",
+                new Dictionary<string, object?> { ["path"] = "$" });
+        }
+
         return node as JsonObject ?? throw Fail("$", "expected an object");
     }
 
