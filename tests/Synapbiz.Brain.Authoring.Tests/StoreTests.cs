@@ -8,11 +8,30 @@ namespace Synapbiz.Brain.Authoring.Tests;
 /// <summary>A workspace folder in the temporary area, removed afterwards.</summary>
 public sealed class Workspace : IDisposable
 {
+    /// <summary>Creates a folder owner-only whatever the umask: the store refuses one the group or everyone can write (scan #16).</summary>
+    public static DirectoryInfo PrivateFolder(string path) =>
+        OperatingSystem.IsWindows() ? Directory.CreateDirectory(path) : CreateEachLevel(path);
+
+    // Directory.CreateDirectory applies the mode only to the last level it creates; every missing level above it gets the umask.
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static DirectoryInfo CreateEachLevel(string path)
+    {
+        var parent = Path.GetDirectoryName(path);
+        if (parent is not null && !Directory.Exists(parent))
+        {
+            _ = CreateEachLevel(parent);
+        }
+
+        return Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
     public Workspace()
     {
         Root = Path.Combine(Path.GetTempPath(), "brain-authoring-" + Guid.NewGuid().ToString("N"));
-        _ = Directory.CreateDirectory(Path.Combine(Root, "flows"));
-        _ = Directory.CreateDirectory(Path.Combine(Root, "rules"));
+        // Owner-only whatever the umask: the store refuses a folder the group or everyone can write (scan #16).
+        _ = (OperatingSystem.IsWindows() ? Directory.CreateDirectory(Root) : Directory.CreateDirectory(Root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
+        _ = (OperatingSystem.IsWindows() ? Directory.CreateDirectory(Path.Combine(Root, "flows")) : Directory.CreateDirectory(Path.Combine(Root, "flows"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
+        _ = (OperatingSystem.IsWindows() ? Directory.CreateDirectory(Path.Combine(Root, "rules")) : Directory.CreateDirectory(Path.Combine(Root, "rules"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
         File.WriteAllText(Path.Combine(Root, "flows", "visit.note_wait.json"), NoteWait);
         File.WriteAllText(Path.Combine(Root, "rules", "visit.note_ready.json"), NoteReady);
         File.WriteAllText(Path.Combine(Root, "rules", "intake-routing.json"), IntakeRule);
@@ -144,7 +163,7 @@ public sealed class StoreTests : IDisposable
     [Fact]
     public void A_subfolder_of_drafts_that_is_a_link_to_the_outside_is_refused()
     {
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "drafts"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "drafts"));
         Directory.CreateSymbolicLink(Path.Combine(workspace.Root, "drafts", "flows"), workspace.Outside);
         var store = workspace.Store();
         ((Action)(() => store.WriteDraft(DocumentKind.Flow, "x", new StoredDraft("{}", null, [])))).Should().Throw<AuthoringStoreException>();
@@ -197,7 +216,7 @@ public sealed class StoreTests : IDisposable
     [Fact]
     public void A_drafts_subfolder_that_is_a_link_to_the_approved_folder_of_its_kind_is_refused()
     {
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "drafts"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "drafts"));
         Directory.CreateSymbolicLink(Path.Combine(workspace.Root, "drafts", "flows"), Path.Combine(workspace.Root, "flows"));
         var store = workspace.Store();
         ApprovedFoldersStayUntouched(() => store.WriteDraft(DocumentKind.Flow, "x", new StoredDraft("changed", null, [])));
@@ -206,7 +225,7 @@ public sealed class StoreTests : IDisposable
     [Fact]
     public void A_draft_file_that_is_a_link_to_an_approved_file_is_refused()
     {
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "drafts", "flows"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "drafts", "flows"));
         File.CreateSymbolicLink(Path.Combine(workspace.Root, "drafts", "flows", "x.json"), Path.Combine(workspace.Root, "flows", "visit.note_wait.json"));
         var store = workspace.Store();
         ApprovedFoldersStayUntouched(() => store.WriteDraft(DocumentKind.Flow, "x", new StoredDraft("changed", null, [])));
@@ -215,7 +234,7 @@ public sealed class StoreTests : IDisposable
     [Fact]
     public void A_dangling_link_at_the_target_is_refused()
     {
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "proposals"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "proposals"));
         File.CreateSymbolicLink(Path.Combine(workspace.Root, "proposals", "p.json"), Path.Combine(workspace.Outside, "not-yet.json"));
         var store = workspace.Store();
         ApprovedFoldersStayUntouched(() => store.WriteProposal("p", "{}"));
@@ -226,8 +245,8 @@ public sealed class StoreTests : IDisposable
     {
         var target = Path.Combine(workspace.Outside, "victim.json");
         File.WriteAllText(target, "original");
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "drafts", "flows"));
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "proposals"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "drafts", "flows"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "proposals"));
         foreach (var planted in new[] { "drafts/flows/x.json.tmp", "drafts/flows/x.draft.json.tmp", "proposals/p.json.tmp" })
         {
             File.CreateSymbolicLink(Path.Combine(workspace.Root, planted), target);
@@ -265,7 +284,7 @@ public sealed class StoreTests : IDisposable
     {
         var target = Path.Combine(workspace.Outside, "secret.json");
         File.WriteAllText(target, "original");
-        _ = Directory.CreateDirectory(Path.Combine(workspace.Root, "drafts", "flows"));
+        _ = Workspace.PrivateFolder(Path.Combine(workspace.Root, "drafts", "flows"));
         File.CreateSymbolicLink(Path.Combine(workspace.Root, "drafts", "flows", "x.json"), target);
         var store = workspace.Store();
         ((Action)(() => store.WriteDraft(DocumentKind.Flow, "x", new StoredDraft("changed", null, [])))).Should().Throw<AuthoringStoreException>();

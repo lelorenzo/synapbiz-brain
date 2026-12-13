@@ -52,8 +52,10 @@ internal static class Fixtures
     internal static string MakeWorkspace(bool withCatalog = true)
     {
         var folder = Path.Combine(Path.GetTempPath(), "brain-mcp-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(folder, "flows"));
-        Directory.CreateDirectory(Path.Combine(folder, "rules"));
+        // Owner-only whatever the umask: the store refuses a folder the group or everyone can write (scan #16).
+        _ = (OperatingSystem.IsWindows() ? Directory.CreateDirectory(folder) : Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
+        _ = (OperatingSystem.IsWindows() ? Directory.CreateDirectory(Path.Combine(folder, "flows")) : Directory.CreateDirectory(Path.Combine(folder, "flows"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
+        _ = (OperatingSystem.IsWindows() ? Directory.CreateDirectory(Path.Combine(folder, "rules")) : Directory.CreateDirectory(Path.Combine(folder, "rules"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
         File.WriteAllText(Path.Combine(folder, "flows", "visit.note_wait.json"), NoteWait);
         File.WriteAllText(Path.Combine(folder, "rules", "visit.note_ready.json"), NoteReady);
         if (withCatalog)

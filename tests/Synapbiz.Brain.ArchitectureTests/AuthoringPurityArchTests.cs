@@ -6,15 +6,16 @@ namespace Synapbiz.Brain.ArchitectureTests;
 
 /// <summary>
 /// The authoring library has no network, no clock of its own, no randomness and no GUID generator: time comes from the injected
-/// <see cref="TimeProvider"/>, and a simulation token is a counter. File access exists in exactly two types: the file workspace
-/// (<c>FileAuthoringStore</c>, which is what a folder of documents is) and the guide, which reads its own embedded examples.
+/// <see cref="TimeProvider"/>, and a simulation token is a counter. File access exists in exactly three types: the file workspace
+/// (<c>FileAuthoringStore</c>, which is what a folder of documents is), the check of who may change a folder of it (<c>WorkspaceTrust</c>,
+/// which only reads the owner and the permissions of folders and never writes) and the guide, which reads its own embedded examples.
 /// </summary>
 public sealed class AuthoringPurityArchTests
 {
     private const BindingFlags AllDeclared =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    private static readonly string[] MayUseFiles = ["Synapbiz.Brain.Authoring.FileAuthoringStore", "Synapbiz.Brain.Authoring.BrainGuide"];
+    private static readonly string[] MayUseFiles = ["Synapbiz.Brain.Authoring.FileAuthoringStore", "Synapbiz.Brain.Authoring.WorkspaceTrust", "Synapbiz.Brain.Authoring.BrainGuide"];
 
     private static List<MethodBase> Members() =>
     [

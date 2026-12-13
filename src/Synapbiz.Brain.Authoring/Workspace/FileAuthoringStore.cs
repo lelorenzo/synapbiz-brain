@@ -30,16 +30,28 @@ public sealed class FileAuthoringStore : IAuthoringStore
         }
 
         root = Real(full);
+        RequireTrustedChain(root);
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> ListApproved(DocumentKind kind) => Ids(Path.Combine(root, ApprovedFolder(kind)), ".json", exclude: null, readRoot: root);
+    public IReadOnlyList<string> ListApproved(DocumentKind kind)
+    {
+        lock (gate)
+        {
+            RequirePlainChain(ApprovedFolder(kind));
+            return Ids(Path.Combine(root, ApprovedFolder(kind)), ".json", exclude: null, readRoot: root);
+        }
+    }
 
     /// <inheritdoc />
     public string? ReadApproved(DocumentKind kind, string id)
     {
         StoreIds.Require(id, nameof(id));
-        return ReadInside(Path.Combine(root, ApprovedFolder(kind), id + ".json"), root);
+        lock (gate)
+        {
+            RequirePlainChain(ApprovedFolder(kind));
+            return ReadInside(Path.Combine(root, ApprovedFolder(kind), id + ".json"), root);
+        }
     }
 
     /// <inheritdoc />
@@ -259,6 +271,30 @@ public sealed class FileAuthoringStore : IAuthoringStore
         }
     }
 
+    private const string UntrustedMessage = "The workspace folder or a folder above it can be changed by another account: ";
+
+    // The workspace itself, then every folder above it up to the root of the file system, must be changeable only by the account the service
+    // runs as (or by the administrators of the machine); otherwise a lower-trust process could swap a folder that was checked for a link.
+    private static void RequireTrustedChain(string workspace)
+    {
+        RequireTrusted(workspace, isWorkspaceRoot: true, child: null);
+        var child = workspace;
+        for (var parent = Path.GetDirectoryName(child); parent is not null; parent = Path.GetDirectoryName(child))
+        {
+            RequireTrusted(parent, isWorkspaceRoot: false, child);
+            child = parent;
+        }
+    }
+
+    private static void RequireTrusted(string folder, bool isWorkspaceRoot, string? child)
+    {
+        var reason = WorkspaceTrust.Untrusted(folder, isWorkspaceRoot, child);
+        if (reason is not null)
+        {
+            throw new AuthoringStoreException(UntrustedMessage + reason);
+        }
+    }
+
     private static void RequirePlainFolder(string folder)
     {
         if (IsLink(folder) || !Directory.Exists(folder))
@@ -270,6 +306,8 @@ public sealed class FileAuthoringStore : IAuthoringStore
         {
             throw new AuthoringStoreException("The folder does not resolve to its own place in the workspace.");
         }
+
+        RequireTrusted(folder, isWorkspaceRoot: true, child: null);
     }
 
     // The one place that writes. Walking down from the root, each folder of the write area (created when missing) must be a plain folder at
@@ -289,7 +327,10 @@ public sealed class FileAuthoringStore : IAuthoringStore
                     throw new AuthoringStoreException("A file stands where a folder of the workspace should be.");
                 }
 
-                _ = Directory.CreateDirectory(folder);
+                // On Unix the folder is made owner-only, whatever the umask: a group-writable folder would fail the trust check on its next use.
+                _ = OperatingSystem.IsWindows()
+                    ? Directory.CreateDirectory(folder)
+                    : Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
 
             RequirePlainFolder(folder);
