@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Synapbiz.Brain.Process" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Schemas/brain.rule.v1.json" />
   </ItemGroup>
 

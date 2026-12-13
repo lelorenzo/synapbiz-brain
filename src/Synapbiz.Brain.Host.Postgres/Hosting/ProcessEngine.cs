@@ -79,6 +79,8 @@ internal sealed class ProcessEngine : IProcessEngine
         ArgumentNullException.ThrowIfNull(processEvent.Name);
         Guard.MaxLength(processEvent.Name, options.MaxEventKeyLength, nameof(processEvent.Name));
         Guard.MaxLength(processEvent.Correlation, options.MaxEventKeyLength, nameof(processEvent.Correlation));
+        Guard.NoControl(processEvent.Name, nameof(processEvent.Name));
+        Guard.NoControl(processEvent.Correlation, nameof(processEvent.Correlation));
         Guard.MaxUtf8Bytes(processEvent.PayloadJson, options.MaxEventPayloadBytes, nameof(processEvent.PayloadJson));
         Guard.JsonObject(processEvent.PayloadJson, nameof(processEvent.PayloadJson));
         var tenant = processEvent.TenantId;

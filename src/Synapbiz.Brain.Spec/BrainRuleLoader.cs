@@ -35,6 +35,12 @@ public static class BrainRuleLoader
             return Failed([Diagnostics.JsonNotValid()]);
         }
 
+        // Duplicate member names and unpaired surrogate escapes only fail when a member is read, so they are looked for here.
+        if (!SoundJson.IsSound(json))
+        {
+            return Failed([Diagnostics.JsonNotValid()]);
+        }
+
         var structure = Ordered(StructureValidation.Validate(document));
         if (structure.Count != 0)
         {
