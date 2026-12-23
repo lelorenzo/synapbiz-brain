@@ -26,13 +26,19 @@ jobs:
   live-parity:
     # Holds the deploy key: always a GitHub-hosted runner, never the SZH_CI_RUNS_ON variable.
     runs-on: ubuntu-latest
+    # The deploy key belongs in this environment's secrets, behind a required reviewer, so a pull request that edits
+    # this file cannot read it without an approval (security review 2026-12-23, REGRESS-2).
+    environment: parity
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
 
       - name: Read the pinned source commit
-        run: echo "SOURCE_SHA=$(cat tools/parity/SOURCE.lock)" >> "$GITHUB_ENV"
+        # SOURCE.lock is pull-request content and picks the ref of the keyed checkout below: accept exactly one
+        # full lowercase commit id, so a multi-line value cannot add entries to GITHUB_ENV and a branch or tag name
+        # cannot point the deploy key at a moving ref.
+        run: bash tools/parity/read-source-lock.sh tools/parity/SOURCE.lock >> "$GITHUB_ENV"
 
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
