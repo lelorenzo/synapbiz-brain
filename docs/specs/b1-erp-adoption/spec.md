@@ -78,3 +78,28 @@ Persistence, lifecycle, tenant scoping, authorization, HTTP and the integration 
 
 After the ERP references the packages, `SOURCE.lock` keeps naming the last source commit that still carried the files.
 It is then a record of where the code came from, and the drift guard can only run against a checkout of that commit.
+
+## After the ERP adopts the packages
+
+From the commit in which the ERP removes its copies, this repository is the only source of the moved cores. A change to
+them is made here, released, and reaches the ERP as a package upgrade.
+
+The drift guard then compares against a source that no longer moves, so every later change to a moved file would have
+to be written into `tools/parity/expected.patch` to keep it green. That is a ledger of ordinary changes, not a guard.
+The release that follows the adoption retires the guard for the moved cores and keeps `SOURCE.lock` and the patch as
+the record of the import. Until the ERP's adoption is merged the guard stays as it is: the ERP can still change its
+copies, and a re-import must see that.
+
+## Changes waiting in the source repository
+
+Two draft pull requests of the source repository change files that moved here. Neither is merged there, so 0.9.0 does
+not carry them: a released contract is hard to take back, and both are unreviewed drafts of features outside this step.
+When one is taken up again, its part in the moved cores lands here first and the ERP upgrades the package.
+
+| Source pull request | Change in the moved cores | Kind |
+| --- | --- | --- |
+| 1436 (staff-aware authoring) | `OutcomeFieldDescriptor` gains an optional `AllowedValues` list for typed editors | Additive |
+| 1436 | New records `DecisionOpenDocumentSample` and `DecisionOpenDocumentPage` | Additive |
+| 1436 | `IDecisionOpenDocumentsSource.ListOpenAsync(pageNumber, pageSize)` | Breaking for every implementer: needs a major or a default implementation |
+| 1382 (workflow viewer) | `WorkflowPresentationData`, `IWorkflowCanonicalDefinition.Presentation` (default `null`), `WorkflowDefinitionView.Presentation` | Additive |
+| 1382 | `CanonicalDefinitionValidator` refuses a presentation that does not place every state exactly once (`presentation_invalid`); the registry freezes it | New refusal, only for definitions that declare a presentation |
