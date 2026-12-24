@@ -26,18 +26,27 @@ public enum SystemActivationOrigin
     Migration = 2,
 }
 
-/// <summary>A request to activate a first version of a kind without a human approver.</summary>
+/// <summary>A request to activate a system version of a kind without a human approver.</summary>
 /// <param name="Kind">The decision kind.</param>
 /// <param name="Origin">Provenance of the version.</param>
 /// <param name="Table">The decision table.</param>
 /// <param name="Goldens">The golden set the version must pass.</param>
 /// <param name="Reason">Why the activation happens (recorded for the audit trail).</param>
+/// <param name="ReplacesVersionId">The expected Active platform default when superseding it, or null for first activation.</param>
+/// <param name="Actor">
+/// The person who asked for the activation (paquete 0.A1531), recorded as the version's author, submitter and approver in place
+/// of the anonymous <c>system:platform-default</c>, so the history shows who triggered it. The origin stays
+/// <see cref="SystemActivationOrigin.PlatformDefault"/>: the content is still the platform's table, and only an untouched
+/// platform default may be replaced by one. <c>null</c> keeps the system actor.
+/// </param>
 public sealed record SystemActivationRequest(
     DecisionKindKey Kind,
     SystemActivationOrigin Origin,
     DecisionTable Table,
     IReadOnlyList<GoldenCase> Goldens,
-    string Reason);
+    string Reason,
+    Guid? ReplacesVersionId = null,
+    string? Actor = null);
 
 /// <summary>Outcome of a system activation.</summary>
 [SuppressMessage(
@@ -56,7 +65,7 @@ public abstract record SystemActivationResult
     /// <param name="Number">Its number.</param>
     public sealed record AlreadyActive(Guid VersionId, int Number) : SystemActivationResult;
 
-    /// <summary>Validation or a golden refused the content; nothing was written.</summary>
+    /// <summary>The replacement guard, validation or a golden refused the activation; nothing was written.</summary>
     /// <param name="Issues">Every validation issue.</param>
     /// <param name="FailedGoldenNames">The names of the golden cases that failed.</param>
     public sealed record Refused(IReadOnlyList<ValidationIssue> Issues, IReadOnlyList<string> FailedGoldenNames) : SystemActivationResult;
@@ -67,10 +76,22 @@ public abstract record SystemActivationResult
 /// <param name="Row">The row; an existing row with the same key is replaced.</param>
 /// <param name="Golden">The golden case; an existing case with the same name is replaced.</param>
 /// <param name="Actor">The proposing user.</param>
-public sealed record DraftRowProposal(DecisionKindKey Kind, Row Row, GoldenCase Golden, string Actor);
+/// <param name="ReplacesRowKeys">
+/// Rows the proposed row supersedes (paquete 0.A1566): they are removed from the Draft, with every golden case that
+/// expects one of them, so an older row the new one shadows cannot leave the Draft unsubmittable. <c>null</c> removes
+/// nothing.
+/// </param>
+/// <param name="OnlyIntoDraftHoldingRow">
+/// When true, an open Draft that does not already hold <paramref name="Row"/> is left untouched (someone else's work in
+/// progress) and the result says it was not amended; with no open Draft a new one is still created. Lets a system
+/// proposal repair its own earlier Draft without writing into a person's (paquete 0.A1566).
+/// </param>
+public sealed record DraftRowProposal(DecisionKindKey Kind, Row Row, GoldenCase Golden, string Actor,
+    IReadOnlyList<string>? ReplacesRowKeys = null, bool OnlyIntoDraftHoldingRow = false);
 
 /// <summary>Where a proposal landed.</summary>
 /// <param name="DraftVersionId">The Draft that now holds the row.</param>
 /// <param name="VersionNumber">Its number.</param>
 /// <param name="CreatedDraft">True when the proposal opened a new Draft.</param>
-public sealed record DraftProposalResult(Guid DraftVersionId, int VersionNumber, bool CreatedDraft);
+/// <param name="Amended">False when <see cref="DraftRowProposal.OnlyIntoDraftHoldingRow"/> left a person's Draft as it was.</param>
+public sealed record DraftProposalResult(Guid DraftVersionId, int VersionNumber, bool CreatedDraft, bool Amended = true);
