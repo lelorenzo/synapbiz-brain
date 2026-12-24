@@ -6,7 +6,7 @@
     <AssemblyName>Synapbiz.Brain.Contracts</AssemblyName>
     <PackageId>Synapbiz.Brain.Contracts</PackageId>
     <IsPackable>true</IsPackable>
-    <Description>Public surface of the Brain decision engine: decision table model, typed values, kinds, outcome, trace and validation contracts.</Description>
+    <Description>Public surface of the Brain engines. Decisions: decision table model, typed values, kinds, outcome, trace and validation contracts. Approval flows: canonical definitions, overlays, runtime snapshots, history, authoring and catalog contracts.</Description>
   </PropertyGroup>
 
 </Project>

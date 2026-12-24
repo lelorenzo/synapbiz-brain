@@ -1,0 +1,80 @@
+# B1: the ERP adopts the library (0.9.0)
+
+Status: implemented on `claude/erp-adoption-0.9.0`. Owner request of 2026-12-23: move the source repository (nuvora, the
+ERP) onto this library, so that both products evolve one common engine.
+
+## Why a new version was needed
+
+The decision cores here were byte copies of the source repository at an older commit. The ERP kept changing its own
+copy afterwards (four files changed, two added under `Administration/` and `Settings/`). The type names are the same on
+both sides, so the ERP cannot reference the package while it still compiles its own copy, and it cannot drop its copy
+for a package that is behind it. 0.9.0 closes the gap in the only direction that loses nothing: the library takes the
+ERP's current files, then the ERP deletes them and references the package.
+
+## What 0.9.0 contains
+
+1. **Decision contracts re-imported** at source commit `899e6a24` (`tools/parity/SOURCE.lock`). The declared patch of B0
+   is unchanged (`DecisionEngineException`, `FactSet`, `CanonicalFacts`).
+2. **Approval-flow cores**, new in the library. The ERP's overlay workflow engine is an approval and stage overlay on a
+   host-owned state machine: the host declares a canonical definition with slots, an administrator adds stages and
+   approvals in those slots, and the engine validates the overlay, plans each advance and projects the result. Its two
+   pure projects move the same way the decision cores did:
+
+   | Source project | Here | Not moved |
+   | --- | --- | --- |
+   | `Nuvora.Workflows.Contracts` (26 files) | `src/Synapbiz.Brain.Contracts/Workflows` (24 files) | `Events/` (2 files): integration events that implement the host's `IIntegrationEvent` |
+   | `Nuvora.Workflows.Engine` (11 files) | `src/Synapbiz.Brain.Engine/Workflows` (11 files) | nothing |
+
+   Namespaces are kept (`Nuvora.Workflows.Contracts.*`, `Nuvora.Workflows.Engine.*`), as for the decision cores, so no
+   consumer changes a `using`. They add no dependency: the workflow cores use the base class library and the decision
+   contracts only, which is what the architecture tests of `Synapbiz.Brain.Contracts` and `Synapbiz.Brain.Engine`
+   already require of the two assemblies. The purity scan covers them without a change.
+3. **The pure tests of those cores** (11 files, 294 cases) move unchanged to `tests/Synapbiz.Brain.Engine.Tests/Workflows`.
+   One of them uses Moq, so Moq 4.20.72 joins the test stack (the version the source repository pins).
+
+## The visibility patch
+
+In the source repository the workflow engine exposed its internals to two friend assemblies, the host
+(`Nuvora.Workflows`) and the unit tests. A published package must not name a consumer as a friend: the name would tie
+a common library to one product, and any assembly that takes that name would get the internals. The part of the
+engine that a host calls therefore becomes public, and nothing else changes:
+
+| File | Change |
+| --- | --- |
+| `Registry/WorkflowCanonicalRegistry.cs` | `WorkflowDefinitionException` is public (a host catches it at start-up) |
+| `Validation/BranchRestrictivenessRule.cs` | the class and `Validate` are public |
+| `Validation/OverlayDefinitionValidator.cs` | `OverlayDefinitionValidator` and `Validate`, `OverlayValidationError`, `OverlayValidationResult` and `IsValid`, `OverlayValidationLimits` are public |
+
+`OverlayPlanningRule`, `CanonicalProjectionRule`, `CanonicalDefinitionValidator` and `WorkflowCanonicalRegistry` stay
+internal behind their public entry points (`OverlayPlanner`, `CanonicalProjection`, `WorkflowCanonicalRegistries`). The
+only friend of `Synapbiz.Brain.Engine` is its own test assembly. The six changed lines are part of
+`tools/parity/expected.patch`, so the drift guard proves that visibility is the only difference.
+
+## Relation to the process engine
+
+The W1 design recorded "do not extract nuvora's overlay engine now" (2026-11-22). That was a decision about the order
+of work for the process engine, and this step supersedes it at the owner's request. The two engines stay separate and
+answer different questions:
+
+- Approval flows (this step) add stages and approvals to a state machine the host owns. They have no timers, no
+  schedules and no storage of their own.
+- `brain.process@1` (`Synapbiz.Brain.Process`, `Synapbiz.Brain.Host.Postgres`) runs durable processes with timers,
+  waits and effects, on PostgreSQL only.
+
+The name `brain.flow@1` stays reserved for the approval-flow document format, which is still in the source repository
+(`Synapbiz.Spec.Brain`). Moving that format here is the next step after this one.
+
+## What stays in the ERP
+
+Persistence, lifecycle, tenant scoping, authorization, HTTP and the integration events: `Nuvora.Decisions`,
+`Nuvora.Workflows`, the `Traces/` entities and the two events. `brain-host-efcore` is still not started.
+
+## Verification
+
+- `bash tools/parity/check-source-drift.sh <source-checkout>`: 83 source files, 6 patched, 4 not moved, 7 data files.
+- `NUVORA_ROOT=<source-checkout> dotnet test Synapbiz.Brain.Parity.sln -c Release` (live behaviour parity of decisions).
+- `dotnet test Synapbiz.Brain.sln -c Release`: the engine tests include the 294 moved cases, which is the number the
+  same files run in the source repository at the pinned commit.
+
+After the ERP references the packages, `SOURCE.lock` keeps naming the last source commit that still carried the files.
+It is then a record of where the code came from, and the drift guard can only run against a checkout of that commit.

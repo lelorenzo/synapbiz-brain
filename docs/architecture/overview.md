@@ -6,8 +6,8 @@ Design: [B0 spec](../specs/b0-decision-engine-extraction/spec.md). This page rec
 
 | Approved name | Package / assembly | Content | Depends on |
 | --- | --- | --- | --- |
-| `brain-engine` | `Synapbiz.Brain.Contracts` | The source repository's `Nuvora.Decisions.Contracts` minus `Traces/` (28 files), plus `ContentHash` and `BrainException` | BCL only |
-| `brain-engine` | `Synapbiz.Brain.Engine` | The source repository's `Nuvora.Decisions.Engine` (14 files) | `Synapbiz.Brain.Contracts` |
+| `brain-engine` | `Synapbiz.Brain.Contracts` | The source repository's `Nuvora.Decisions.Contracts` minus `Traces/` (30 files), plus `ContentHash` and `BrainException`; since 0.9.0 also its `Nuvora.Workflows.Contracts` minus `Events/` (24 files), the contracts of approval flows (see [the B1 spec](../specs/b1-erp-adoption/spec.md)) | BCL only |
+| `brain-engine` | `Synapbiz.Brain.Engine` | The source repository's `Nuvora.Decisions.Engine` (14 files); since 0.9.0 also its `Nuvora.Workflows.Engine` (11 files): canonical registry, overlay validation, planning, projection and the flow catalog | `Synapbiz.Brain.Contracts` |
 | `brain-spec` | `Synapbiz.Brain.Spec` | `brain.rule@1` schema, contract reader, rule loader and `BrainRule` (compile, evaluate with provenance, validate, run goldens); see [the PR 2 spec](../specs/b0-brain-spec-rules/spec.md) | the two above, `JsonSchema.Net` 8.0.5 |
 | `brain-workbench` | `Synapbiz.Brain.Workbench` | Headless workbench. For rules (`brain.rule@1`): plain-language views, simulation with a per-row explanation, test runs, revision diff, review documents, and guided editing (typed edits applied to a rule text to give a draft revision, the choices for a form, the change view, proposal documents); see [the rule workbench spec](../specs/rule-workbench/spec.md) and [rule-workbench](../reference/rule-workbench.md). For flows (`brain.process@1`, namespace `Synapbiz.Brain.Workbench.Flows`): the library of flows, step-by-step descriptions in English and Spanish, diagram data, a simulator on a virtual clock with answer sources behind `IFlowAnswerSource`, route coverage and the `brain.process-review@1` document; see [flow-workbench](../reference/flow-workbench.md) | the four libraries (Contracts, Engine, Process, Spec), base class library |
 | `brain-workbench-blazor` | `Synapbiz.Brain.Workbench.Blazor` | Razor class library with two public components: `RuleWorkbench` (rule list, reader, simulator, test cases and review panels; see [rule-workbench-panels](../reference/rule-workbench-panels.md)) and, since 0.6.0, `FlowWorkbench` (flow list, read, diagram, try-out, tests and review; see [flow-workbench-panels](../reference/flow-workbench-panels.md)), over `Synapbiz.Brain.Workbench`; since 0.8.0 `FlowWorkbench` opens on a process map (`ProcessMap`, the structure of the processes worked out from the documents, with a kind for each process, `FlowKinds`) and `RuleWorkbench` shows the sources and authority a rule states (`RuleClaims`) | the five libraries, `Microsoft.AspNetCore.Components.Web` |
@@ -37,7 +37,7 @@ Since 0.4.0 the six documents also carry labels in `meta.display` (English and S
 
 Using the rule library: [brain-rule-v1](../reference/brain-rule-v1.md) (rule and contract formats) and [interim-rule-shape](../migration/interim-rule-shape.md) (moving an interim rule file to `brain.rule@1`).
 
-Namespaces are kept (`Nuvora.Decisions.*`) so the move is mechanical; new types live in `Synapbiz.Brain`. Renaming the namespaces is a later step.
+Namespaces are kept (`Nuvora.Decisions.*`, `Nuvora.Workflows.*`) so the move is mechanical; new types live in `Synapbiz.Brain`. Renaming the namespaces is a later step.
 
 ## The declared patch
 
@@ -48,12 +48,14 @@ Moved files are copied byte-for-byte except this patch, committed as `tools/pari
 | `DecisionEngineException.cs` | base class `DomainException` becomes `Synapbiz.Brain.BrainException` (same constructor, `ErrorCode`, `Args`) |
 | `Facts/FactSet.cs`, `Facts/CanonicalFacts.cs` | `Checksum` becomes `Synapbiz.Brain.ContentHash` (SHA-256 of the same bytes, lowercase hex, same `.Value`) |
 | `Traces/DecisionTraceRecord.cs`, `Traces/IDecisionTraceSource.cs` | not moved: the host's tenant-scoped persistence entity |
+| `Registry/WorkflowCanonicalRegistry.cs`, `Validation/BranchRestrictivenessRule.cs`, `Validation/OverlayDefinitionValidator.cs` (workflow engine, 0.9.0) | the types and members a host calls are public instead of internal with a friend assembly; nothing else changes |
+| `Events/OverlayStateReachedV1.cs`, `Events/WorkflowOverlayReturnedV1.cs` (workflow contracts) | not moved: integration events that implement the host's `IIntegrationEvent` |
 
 ## Parity while both copies exist
 
 Three independent proofs, none of which changes the source repository (its `bin/` and `obj/` folders are the only build side effect):
 
-1. Source drift guard. Every moved file equals its original at the commit pinned in `tools/parity/SOURCE.lock`, the three patched files differ by exactly `tools/parity/expected.patch`, and no extra file exists here.
+1. Source drift guard. Every moved file equals its original at the commit pinned in `tools/parity/SOURCE.lock`, the six patched files differ by exactly `tools/parity/expected.patch`, and no extra file exists here.
 
    The same guard has a second section: seven data files (the `brain.rule@1` schema, the shared conformance suite and the five module contracts) must be byte-identical to the source repository's, since the Spec tests and the parity scenarios read them.
 
@@ -76,6 +78,7 @@ Three independent proofs, none of which changes the source repository (its `bin/
 ## Tests
 
 - `tests/Synapbiz.Brain.Engine.Tests`: the engine unit tests moved unchanged from the source repository, tests for `ContentHash` and `BrainException`, and the baseline parity test (it compiles the shared scenarios, which now include the `spec/` group, so it references `Synapbiz.Brain.Spec`).
+- 0.9.0 adds the approval-flow tests to `tests/Synapbiz.Brain.Engine.Tests/Workflows`, moved unchanged from the source repository (11 files, 294 cases: overlay validation, branch restrictiveness, planning, rejection, projection, version pinning, the canonical registry and the flow catalog).
 - `tests/Synapbiz.Brain.Spec.Tests`: the 77 rule conformance cases, contract reader, loader structure errors, provenance, the synthetic readiness example and the documentation example test.
 - `tests/Synapbiz.Brain.Workbench.Tests`: labels and text, rule views and sentences in both locales, fact input, simulation, test runs, diff and behaviour comparison, the review document, draft edits and the drafter (round trip through the loader), the choice catalogue, the change view, the proposal document, the error locator, null guards, on synthetic fixtures in `tests/fixtures/workbench`; for flows: golden views in both languages for the six reference documents and the flow fixtures, template parity, the simulator against the independent scenario player, route coverage against the independent route map, the review document, the compiled examples of the reference page, on fixtures in `tests/fixtures/workbench/flows`.
 - `tests/Synapbiz.Brain.Workbench.Blazor.Tests`: bUnit tests of `RuleWorkbench` on the synthetic fixtures: list, tabs, Read, Simulate, Test cases, Review and export, refusal wording, the string table, the identifier guard and the stylesheet token contract.
