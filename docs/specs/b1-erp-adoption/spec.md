@@ -69,6 +69,20 @@ The name `brain.flow@1` stays reserved for the approval-flow document format, wh
 Persistence, lifecycle, tenant scoping, authorization, HTTP and the integration events: `Nuvora.Decisions`,
 `Nuvora.Workflows`, the `Traces/` entities and the two events. `brain-host-efcore` is still not started.
 
+The ERP also keeps its own validator of `brain.rule@1` (`Synapbiz.Spec.Brain`), because that project owns the
+approval-flow format, the bridge from the legacy stored format and the TypeScript twin, and because its layering rule
+lets a format project depend on the spec core only, while `Synapbiz.Brain.Spec` here depends on the engine. The ERP pins
+`Synapbiz.Brain.Spec` for a test project and compares the two implementations on every build: the schema file byte for
+byte, and the diagnostics (code, path, order and deferred checks) for every rule case of the shared conformance suite
+and for every single-node mutation of its valid rules, more than twenty thousand documents.
+
+Two consequences for this repository until the format moves here as a whole:
+
+- A change to `brain.rule.v1.json`, or to the code, path or order of a diagnostic of `BrainRuleLoader`, turns that guard
+  red in the ERP on the upgrade. It is made in both repositories in the same step, and the changelog entry says so.
+- The ERP project is named `Synapbiz.Spec.Brain` and no longer builds an assembly called `Synapbiz.Brain.Spec`, so the
+  package id of this repository is the only owner of that name.
+
 ## Verification
 
 - `bash tools/parity/check-source-drift.sh <source-checkout>`: 83 source files, 6 patched, 4 not moved, 7 data files.
