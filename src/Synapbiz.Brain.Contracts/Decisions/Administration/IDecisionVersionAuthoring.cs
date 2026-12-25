@@ -24,7 +24,10 @@ public enum DecisionAuthoringOpenStatus
 /// <param name="VersionId">The version id.</param>
 /// <param name="Number">The version number inside the ruleset.</param>
 /// <param name="Table">The decision table in force.</param>
-public sealed record DecisionAuthoringActive(Guid VersionId, int Number, DecisionTable Table);
+/// <param name="IsPlatformDefault">The active version was installed by the platform.</param>
+/// <param name="IsAuthored">The active version was authored through the editor.</param>
+public sealed record DecisionAuthoringActive(
+    Guid VersionId, int Number, DecisionTable Table, bool IsPlatformDefault = false, bool IsAuthored = false);
 
 /// <summary>The newest Draft or Submitted version of a kind.</summary>
 /// <param name="VersionId">The version id.</param>
@@ -36,13 +39,15 @@ public sealed record DecisionAuthoringOpen(Guid VersionId, int Number, DecisionA
 /// <summary>What a host module needs to know before it proposes a new table: the table in force and the open version, if any.</summary>
 /// <param name="Active">The Active version, or null when the kind has none.</param>
 /// <param name="Open">The open Draft or Submitted version, or null when there is none.</param>
-public sealed record DecisionAuthoringState(DecisionAuthoringActive? Active, DecisionAuthoringOpen? Open);
+/// <param name="HasAuthoredVersions">Whether any version of this ruleset was authored.</param>
+public sealed record DecisionAuthoringState(
+    DecisionAuthoringActive? Active, DecisionAuthoringOpen? Open, bool HasAuthoredVersions = false);
 
-/// <summary>A whole table, with the golden cases that prove it, to submit for approval.</summary>
+/// <summary>A whole table and the golden cases that prove it, for the authored approval flow.</summary>
 /// <param name="Kind">The decision kind.</param>
 /// <param name="Table">The table.</param>
 /// <param name="Goldens">The golden set the version must pass.</param>
-/// <param name="Actor">The submitting user; recorded as editor and submitter, so the same user cannot approve it.</param>
+/// <param name="Actor">The author; recorded as an editor, so the same user cannot approve it.</param>
 public sealed record DecisionTableSubmission(
     DecisionKindKey Kind,
     DecisionTable Table,
@@ -85,6 +90,9 @@ public interface IDecisionVersionAuthoring
 {
     /// <summary>The Active version of <paramref name="kind"/> in the current tenant, and its newest open Draft or Submitted version.</summary>
     Task<DecisionAuthoringState> GetAuthoringStateAsync(DecisionKindKey kind, CancellationToken ct = default);
+
+    /// <summary>Creates a new authored Draft from supplied content. Refuses while a Draft or Submitted version is open.</summary>
+    Task CreateTableDraftAsync(DecisionTableSubmission proposal, CancellationToken ct = default);
 
     /// <summary>
     /// Stores <see cref="DecisionTableSubmission.Table"/> as a new version of the kind (creating the ruleset when

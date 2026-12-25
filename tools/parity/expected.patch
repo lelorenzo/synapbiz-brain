@@ -58,3 +58,56 @@
  
      /// <summary>
      /// Returns a new <see cref="FactSet"/> with fact <paramref name="name"/>
+--- a/Registry/WorkflowCanonicalRegistry.cs
++++ b/Registry/WorkflowCanonicalRegistry.cs
+@@ -22,7 +22,7 @@
+ }
+ 
+ /// <summary>Boot validation failure naming its definition and stable error code.</summary>
+-internal sealed class WorkflowDefinitionException : InvalidOperationException
++public sealed class WorkflowDefinitionException : InvalidOperationException
+ {
+     public WorkflowDefinitionException() : this("Invalid canonical workflow definition.") { }
+     public WorkflowDefinitionException(string message) : base(message) { }
+--- a/Validation/BranchRestrictivenessRule.cs
++++ b/Validation/BranchRestrictivenessRule.cs
+@@ -2,9 +2,9 @@
+ 
+ namespace Nuvora.Workflows.Engine.Validation;
+ 
+-internal static class BranchRestrictivenessRule
++public static class BranchRestrictivenessRule
+ {
+-    internal static OverlayValidationError? Validate(OverlayDefinition tenant, OverlayDefinition branch)
++    public static OverlayValidationError? Validate(OverlayDefinition tenant, OverlayDefinition branch)
+     {
+         var firstCode = tenant.States.Count == 0 ? null : tenant.States[0].Code;
+         if (tenant.TenantId != branch.TenantId || tenant.Module != branch.Module || tenant.AggregateType != branch.AggregateType
+--- a/Validation/OverlayDefinitionValidator.cs
++++ b/Validation/OverlayDefinitionValidator.cs
+@@ -3,19 +3,19 @@
+ 
+ namespace Nuvora.Workflows.Engine.Validation;
+ 
+-internal sealed record OverlayValidationError(string Code, string? StateCode);
++public sealed record OverlayValidationError(string Code, string? StateCode);
+ 
+-internal sealed record OverlayValidationResult(IReadOnlyList<OverlayValidationError> Errors)
++public sealed record OverlayValidationResult(IReadOnlyList<OverlayValidationError> Errors)
+ {
+-    internal bool IsValid => Errors.Count == 0;
++    public bool IsValid => Errors.Count == 0;
+ }
+ 
+ // Runtime options can supply these pure content limits without persistence inputs.
+-internal sealed record OverlayValidationLimits(int MaxStates = 12, int MaxApprovals = 6, int MaxNameLength = 80, int MaxCodeLength = 64);
++public sealed record OverlayValidationLimits(int MaxStates = 12, int MaxApprovals = 6, int MaxNameLength = 80, int MaxCodeLength = 64);
+ 
+-internal static partial class OverlayDefinitionValidator
++public static partial class OverlayDefinitionValidator
+ {
+-    internal static OverlayValidationResult Validate(IWorkflowCanonicalDefinition definition, OverlayDefinition overlay,
++    public static OverlayValidationResult Validate(IWorkflowCanonicalDefinition definition, OverlayDefinition overlay,
+         OverlayDefinition? tenantOverlay = null, OverlayValidationLimits? limits = null)
+     {
+         limits ??= new();

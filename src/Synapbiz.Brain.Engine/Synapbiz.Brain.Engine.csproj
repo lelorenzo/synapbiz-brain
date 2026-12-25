@@ -6,11 +6,15 @@
     <AssemblyName>Synapbiz.Brain.Engine</AssemblyName>
     <PackageId>Synapbiz.Brain.Engine</PackageId>
     <IsPackable>true</IsPackable>
-    <Description>Pure Brain decision table engine: compiler, evaluator, validator, overlap and coverage analysis, golden runner. No persistence, no DI, no clock, IO or randomness.</Description>
+    <Description>Pure Brain engines. Decision tables: compiler, evaluator, validator, overlap and coverage analysis, golden runner. Approval flows over a host state machine: canonical registry, overlay validation, planning and projection, flow catalog. No persistence, no DI, no clock, IO or randomness.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Synapbiz.Brain.Contracts/Synapbiz.Brain.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Synapbiz.Brain.Engine.Tests" />
   </ItemGroup>
 
 </Project>
