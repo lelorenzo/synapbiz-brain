@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.0 (2026-12-25)
+
 - Approval flows (0.9.0, [B1](docs/specs/b1-erp-adoption/spec.md)): `Synapbiz.Brain.Contracts` and `Synapbiz.Brain.Engine` now also carry the source repository's approval-flow cores, byte copies of its `Nuvora.Workflows.Contracts` (minus `Events/`) and `Nuvora.Workflows.Engine` with the namespaces kept (`Nuvora.Workflows.*`): canonical definitions and slots, overlays, the runtime snapshots, history and authoring contracts, the canonical registry, overlay validation, the branch restrictiveness rule, the advance planner, the canonical projection and the flow catalog. No new dependency: the cores use the base class library and the decision contracts only. The types a host calls are public here instead of internal with a friend assembly (`OverlayDefinitionValidator`, `OverlayValidationError`, `OverlayValidationResult`, `OverlayValidationLimits`, `BranchRestrictivenessRule`, `WorkflowDefinitionException`); that is the whole difference with the source and it is part of `tools/parity/expected.patch`. Their 294 unit tests move unchanged (Moq 4.20.72 joins the test stack). The drift guard maps four source projects now (83 files, 6 patched, 4 not moved).
 
 - Decision contracts (0.9.0): re-imported from the source repository at `899e6a24`, which had moved ahead of the copy here (`Administration/` and `Settings/` changed, `IPendingDecisionRowsReader` and `DecisionApprovalPolicy` added). `SOURCE.lock` and the parity baseline name that commit. The declared patch is unchanged.

@@ -1,6 +1,6 @@
 # Consuming the packages
 
-The eleven packages (`Synapbiz.Brain.Contracts`, `Synapbiz.Brain.Engine`, `Synapbiz.Brain.Spec`, `Synapbiz.Brain.Workbench`, `Synapbiz.Brain.Workbench.Blazor`, `Synapbiz.Brain.Process`, `Synapbiz.Brain.Host.Postgres`, since 0.8.0 `Synapbiz.Brain.Workbench.Postgres` and, since 0.7.0, `Synapbiz.Brain.Authoring`, `Synapbiz.Brain.Mcp` and the .NET tool `Synapbiz.Brain.Mcp.Tool`) carry one version, 0.8.0 at the time of writing (0.1.0 held the first three only; the two workbench packages, the process library and the PostgreSQL host first appear in 0.2.0), and are published to the private GitHub Packages NuGet feed of the repository owner when a tag `vX.Y.Z` is pushed (`.github/workflows/release.yml`).
+The eleven packages (`Synapbiz.Brain.Contracts`, `Synapbiz.Brain.Engine`, `Synapbiz.Brain.Spec`, `Synapbiz.Brain.Workbench`, `Synapbiz.Brain.Workbench.Blazor`, `Synapbiz.Brain.Process`, `Synapbiz.Brain.Host.Postgres`, since 0.8.0 `Synapbiz.Brain.Workbench.Postgres` and, since 0.7.0, `Synapbiz.Brain.Authoring`, `Synapbiz.Brain.Mcp` and the .NET tool `Synapbiz.Brain.Mcp.Tool`) carry one version, 0.9.0 at the time of writing (0.1.0 held the first three only; the two workbench packages, the process library and the PostgreSQL host first appear in 0.2.0), and are published to the private GitHub Packages NuGet feed of the repository owner when a tag `vX.Y.Z` is pushed (`.github/workflows/release.yml`).
 
 ## Feed
 
